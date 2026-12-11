@@ -890,6 +890,11 @@ local VALID_DIFFICULTY = { easy = true, normal = true }
 SetSetting.OnServerInvoke = function(player, key, value)
 	local data = DataManager.Get(player)
 	if not data then return false end
+	if key == "Music" and type(value) == "boolean" then
+		data.Settings.Music = value
+		DataManager.MarkDirty(player)
+		return true
+	end
 	if key == "Difficulty" and VALID_DIFFICULTY[value] then
 		data.Settings.Difficulty = value
 		DataManager.MarkDirty(player)

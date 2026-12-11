@@ -1,7 +1,7 @@
 <roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
-<Item class="Workspace" referent="RBX00000012"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties></Item>
-<Item class="Lighting" referent="RBX00000013"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item>
-<Item class="ReplicatedStorage" referent="RBX00000014"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000005"><Properties><string name="Name">SkiShared</string></Properties><Item class="ModuleScript" referent="RBX00000000"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="Workspace" referent="RBX00000013"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties></Item>
+<Item class="Lighting" referent="RBX00000014"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item>
+<Item class="ReplicatedStorage" referent="RBX00000015"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000005"><Properties><string name="Name">SkiShared</string></Properties><Item class="ModuleScript" referent="RBX00000000"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[--[[
 	Config (ModuleScript)  –  ReplicatedStorage > SkiShared > Config
 	Wszystkie ustawienia gry w jednym miejscu: skocznie, sprzęt, ceny, nagrody, Robux.
 	Po opublikowaniu gry wpisz swoje ID produktów i przepustek w sekcji MONETYZACJA.
@@ -23,6 +23,21 @@ Config.Tutorial = { HillId = "K60", Reward = 500 }
 -- wyraźna podpowiedź telemarku. Domyślnie włączony przez pierwsze AutoJumps skoków.
 -- Skoki w Łatwym nie liczą się do rankingów, a w turniejach zawsze obowiązuje Normalny.
 Config.Easy = { AutoJumps = 10, PressWindowMul = 1.8, AutoBalance = 2.2 }
+
+-- DŹWIĘKI
+-- Id = numer audio z Creator Store (create.roblox.com/store/audio). Używaj tylko audio oznaczonego jako
+-- publiczne/darmowe do użycia w grach – inne nie zagrają w opublikowanej grze. Numer to liczba z adresu strony
+-- dźwięku (…/store/asset/<NUMER>/…). Id = 0 = wyłączone: wtedy gra wbudowany dźwięk Robloxa (Fallback), jeśli jest.
+Config.Sounds = {
+	Wind = { Id = 0, Fallback = "rbxasset://sounds/action_falling.mp3", Volume = 0.55 },     -- szum wiatru (pętla)
+	Start = { Id = 0, Fallback = "rbxasset://sounds/action_jump.mp3", Volume = 0.35 },       -- odepchnięcie z belki
+	Takeoff = { Id = 0, Fallback = "rbxasset://sounds/action_jump.mp3", Volume = 0.8 },      -- odbicie z progu
+	Landing = { Id = 0, Fallback = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.8 }, -- lądowanie
+	Crowd = { Id = 0, Volume = 0.8, MaxTime = 8 },     -- wiwat kibiców (np. wyszukaj „crowd cheer”)
+	Fanfare = { Id = 0, Volume = 0.7, MaxTime = 8 },   -- fanfara przy rekordzie życiowym („fanfare”)
+	Coins = { Id = 0, Volume = 0.45, MaxTime = 3 },    -- brzęk monet („coin”)
+	LobbyMusic = { Id = 0, Volume = 0.3 },             -- muzyka w lobby, w pętli („winter”, „ski”)
+}
 Config.HILL_SPACING = 190 -- odstęp między skoczniami (studs, oś Z)
 Config.LANDING_WIDTH = 26 -- szerokość zeskoku (m)
 Config.INRUN_WIDTH = 3.4  -- szerokość rozbiegu (m)
@@ -954,7 +969,7 @@ return Venues
 ]]></ProtectedString></Properties></Item>
 </Item>
 </Item>
-<Item class="ServerScriptService" referent="RBX00000015"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0000000B"><Properties><string name="Name">SkiServer</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ServerScriptService" referent="RBX00000016"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0000000B"><Properties><string name="Name">SkiServer</string><ProtectedString name="Source"><![CDATA[--[[
 	SkiServer (Script)  –  ServerScriptService > SkiServer
 	Główny skrypt serwera: budowa świata, dane graczy, skoki (z walidacją
 	przeciw oszustom), punktacja, nagrody, sklep, nagroda dzienna, sprzęt na postaci.
@@ -1846,6 +1861,11 @@ local VALID_DIFFICULTY = { easy = true, normal = true }
 SetSetting.OnServerInvoke = function(player, key, value)
 	local data = DataManager.Get(player)
 	if not data then return false end
+	if key == "Music" and type(value) == "boolean" then
+		data.Settings.Music = value
+		DataManager.MarkDirty(player)
+		return true
+	end
 	if key == "Difficulty" and VALID_DIFFICULTY[value] then
 		data.Settings.Difficulty = value
 		DataManager.MarkDirty(player)
@@ -4399,7 +4419,7 @@ return WorldBuilder
 ]]></ProtectedString></Properties></Item>
 </Item>
 </Item>
-<Item class="StarterPlayer" referent="RBX00000017"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000016"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000011"><Properties><string name="Name">SkiClient</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="StarterPlayer" referent="RBX00000018"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000017"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000012"><Properties><string name="Name">SkiClient</string><ProtectedString name="Source"><![CDATA[--[[
 	SkiClient (LocalScript)  –  StarterPlayer > StarterPlayerScripts > SkiClient
 	Start klienta: interfejs, kontroler skoku, synchronizacja stanu, padający śnieg.
 	Moduły-dzieci: UI, JumpController.
@@ -4432,6 +4452,7 @@ SkiState:GetAttributeChangedSignal("ArenaE1"):Connect(syncArena)
 syncArena()
 local UI = require(script:WaitForChild("UI"))
 local JumpController = require(script:WaitForChild("JumpController"))
+local Sfx = require(script:WaitForChild("Sfx"))
 
 UI.Init(remotes, {
 	onJump = function(hillId, mode)
@@ -4447,12 +4468,34 @@ UI.Init(remotes, {
 	onCycleCamera = function()
 		JumpController.CycleCamera()
 	end,
+	musicAvailable = function()
+		return Sfx.MusicAvailable()
+	end,
+	onToggleMusic = function()
+		local on = not Sfx.IsMusicOn()
+		Sfx.SetMusicOn(on)
+		task.spawn(function()
+			pcall(function()
+				remotes.SetSetting:InvokeServer("Music", on)
+			end)
+		end)
+		return on
+	end,
+	onCoinSound = function()
+		Sfx.Play("Coins")
+	end,
 })
 JumpController.Init(UI, remotes)
 
 local cameraLoaded = false
+local musicLoaded = false
 local function onState(state)
 	UI.SetState(state)
+	if not musicLoaded and state and state.Settings then
+		musicLoaded = true
+		Sfx.SetMusicOn(state.Settings.Music ~= false)
+		Sfx.InitMusic()
+	end
 	if not cameraLoaded and state and state.Settings and state.Settings.Camera then
 		cameraLoaded = true
 		JumpController.SetCameraMode(state.Settings.Camera, false)
@@ -4864,6 +4907,7 @@ local HillProfile = require(Shared:WaitForChild("HillProfile"))
 local Physics = require(Shared:WaitForChild("Physics"))
 local Commentator = require(script.Parent:WaitForChild("Commentator"))
 local Replay = require(script.Parent:WaitForChild("Replay"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local Poses = require(script.Parent:WaitForChild("Poses"))
 local SkiState = ReplicatedStorage:WaitForChild("SkiState")
 
@@ -5561,6 +5605,8 @@ local function restoreCharacter(jr, teleport)
 	if jr.resumeAnim then jr.resumeAnim() end
 	if jr.spray then jr.spray:Destroy() end
 	if jr.sndWind then jr.sndWind:Destroy() end
+	Sfx.DuckMusic(false)
+	UI.JumpHud.LiveDistance(nil)
 	cleanupCutscene(jr)
 	setSignal(jr, "off")
 	if jr.signalGui then jr.signalGui.gui:Destroy() end
@@ -5574,10 +5620,6 @@ local function restoreCharacter(jr, teleport)
 			remotes.JumpEnded:FireServer()
 		end)
 	end)
-	if jr.sndImpact then
-		local snd = jr.sndImpact
-		task.delay(2, function() snd:Destroy() end)
-	end
 	if jr.hrp.Parent then
 		setCharacterHidden(jr, false)
 	end
@@ -5705,6 +5747,7 @@ local function handlePress()
 			return
 		end
 		jr.phase = "inrun"
+		Sfx.Play("Start")
 		UI.JumpHud.Message("", nil)
 		Commentator.Say("inrun", nil, 2.5)
 	elseif jr.phase == "inrun" then
@@ -5794,11 +5837,13 @@ local function land(jr, hy, th)
 		local cloud = jr.spray:FindFirstChild("Pyl")
 		if cloud then cloud:Emit(math.floor((landing == "fall" and 40 or 22) * power)) end
 	end
-	if jr.sndImpact then
-		jr.sndImpact.Volume = math.clamp(0.35 + vperp * 0.1, 0.35, 1)
-		jr.sndImpact.PlaybackSpeed = landing == "fall" and 0.7 or 0.9
-		jr.sndImpact:Play()
+	Sfx.Play("Landing", math.clamp(0.45 + vperp * 0.12, 0.45, 1.25), landing == "fall" and 0.7 or 0.9)
+	-- kibice: im dalej za punktem K, tym głośniej
+	if landing ~= "fall" then
+		local rel = (jr.distance or 0) / jr.profile.Hill.K
+		Sfx.Play("Crowd", math.clamp((rel - 0.7) / 0.4, 0.25, 1.2))
 	end
+	UI.JumpHud.LiveDistance(nil)
 	if landing == "fall" then
 		startFall(jr)
 	else
@@ -5846,6 +5891,7 @@ local function step(jr, dt)
 				jr.q = Physics.TakeoffQuality(jr.pressTime, stats.PressWindow)
 				jr.resolved = true
 				jr.vx, jr.vy = Physics.TakeoffVelocity(profile, jr.v, jr.q, false, stats.PushMul)
+				Sfx.Play("Takeoff", 0.5 + 0.5 * jr.q, 0.9 + 0.2 * jr.q)
 				local spd = string.format("%.1f", jr.edgeSpeed)
 				if jr.q >= 0.9 then
 					Commentator.Say("takeoffPerfect", { speed = spd })
@@ -5906,6 +5952,14 @@ local function step(jr, dt)
 		if not jr.saidFlight and jr.t > 1.2 and not jr.crashed then
 			jr.saidFlight = true
 			Commentator.Say(math.abs(jr.bal) > 0.55 and "unstable" or "flight", nil, 2.5)
+		end
+		if jr.x > profile.KX and not jr.crashed then
+			local _, _, arcNow = profile:LandingAt(jr.x)
+			jr.liveDist = arcNow
+			if not jr.pastK then
+				jr.pastK = true
+				jr.pendingK = true
+			end
 		end
 		if not jr.saidLong and jr.x > profile.KX * 0.97 and not jr.crashed then
 			jr.saidLong = true
@@ -6283,7 +6337,9 @@ local function render(jr, dt)
 		jr.camDip *= math.exp(-5 * dt)
 	end
 	if jr.shake and jr.shake > 0.01 then
-		cam.CFrame *= CFrame.Angles(math.random(-100, 100) / 100 * 0.02 * jr.shake, math.random(-100, 100) / 100 * 0.02 * jr.shake, 0)
+		-- wstrząs przesuwa kamerę, nie obraca jej – horyzont zostaje poziomy
+		local a = 0.12 * S * jr.shake
+		cam.CFrame += Vector3.new((math.random() - 0.5) * a, (math.random() - 0.5) * a, (math.random() - 0.5) * a)
 		jr.shake *= math.exp(-6 * dt)
 	end
 	-- śnieg spod nart
@@ -6304,15 +6360,28 @@ local function render(jr, dt)
 	if jr.sndWind then
 		local target = 0
 		if ph == "inrun" or ph == "flight" then
-			target = math.clamp(spd / 28, 0, 1) * 0.55
+			target = math.clamp(spd / 28, 0, 1) * (jr.windVol or 0.55)
 		elseif ph == "outrun" then
-			target = math.clamp(jr.vs / 30, 0, 1) * 0.3
+			target = math.clamp(jr.vs / 30, 0, 1) * (jr.windVol or 0.55) * 0.55
 		end
 		jr.sndWind.Volume = lerp(jr.sndWind.Volume, target, 1 - math.exp(-4 * dt))
 		jr.sndWind.PlaybackSpeed = 0.75 + math.clamp(spd / 60, 0, 0.6)
 	end
 
 	updateTutorial(jr, ph)
+	-- licznik odległości na żywo za punktem K
+	if ph == "flight" and jr.liveDist then
+		UI.JumpHud.LiveDistance(jr.liveDist, jr.pendingK)
+		jr.pendingK = false
+	end
+	-- rekord życiowy: konfetti i fanfara, gdy wynik przyjdzie z serwera
+	if jr.result and jr.result.ok and jr.result.result and jr.result.result.NewRecord and not jr.recordFx and feet then
+		jr.recordFx = true
+		if (jr.result.result.PrevBest or 0) > 0 then
+			confetti(feet + Vector3.new(0, 9 * S, 0), 160)
+			Sfx.Play("Fanfare")
+		end
+	end
 	-- komunikaty z kroku symulacji
 	if jr.pendingMsg then
 		local m = jr.pendingMsg
@@ -6506,20 +6575,8 @@ function JC.Start(hillId, mode)
 	jr.spray = spray
 	clearTracks()
 	-- dźwięki: świst wiatru i uderzenie nart o śnieg
-	local wind = Instance.new("Sound")
-	wind.Name = "SwistWiatru"
-	wind.SoundId = "rbxasset://sounds/action_falling.mp3"
-	wind.Looped = true
-	wind.Volume = 0
-	wind.Parent = workspace.CurrentCamera
-	wind:Play()
-	jr.sndWind = wind
-	local thud = Instance.new("Sound")
-	thud.Name = "Ladowanie"
-	thud.SoundId = "rbxasset://sounds/action_jump_land.mp3"
-	thud.Volume = 0.8
-	thud.Parent = workspace.CurrentCamera
-	jr.sndImpact = thud
+	jr.sndWind, jr.windVol = Sfx.Loop("Wind", workspace.CurrentCamera)
+	Sfx.DuckMusic(true)
 	jr.stats.PressWindow = jr.stats.PressWindow or P.PRESS_WINDOW
 	jr.stats.PushMul = jr.stats.PushMul or 1
 	jr.stats.LandBonus = jr.stats.LandBonus or 0
@@ -7074,7 +7131,114 @@ end
 
 return Replay
 ]]></ProtectedString></Properties></Item>
-<Item class="ModuleScript" referent="RBX00000010"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ModuleScript" referent="RBX00000010"><Properties><string name="Name">Sfx</string><ProtectedString name="Source"><![CDATA[--[[
+	Sfx (ModuleScript) – StarterPlayerScripts > SkiClient > Sfx
+	Dźwięki gry po stronie klienta. Numery audio są w Config.Sounds:
+	Id = 0 oznacza „wyłączone” – wtedy grany jest wbudowany dźwięk Robloxa (Fallback), jeśli jest.
+	Każdy jednorazowy dźwięk sprząta się sam (Debris), pętle zwraca wywołującemu do zniszczenia.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage:WaitForChild("SkiShared"):WaitForChild("Config"))
+
+local Sfx = {}
+
+local function soundIdFor(def)
+	if not def then return nil end
+	if def.Id and def.Id ~= 0 then
+		return "rbxassetid://" .. tostring(def.Id)
+	end
+	return def.Fallback
+end
+
+-- czy dany dźwięk jest dostępny (ma numer albo wbudowany zamiennik)
+function Sfx.Has(name)
+	return soundIdFor(Config.Sounds[name]) ~= nil
+end
+
+-- jednorazowy dźwięk; volumeMul skaluje głośność z Config, pitch zmienia wysokość
+function Sfx.Play(name, volumeMul, pitch, parent)
+	local def = Config.Sounds[name]
+	local id = soundIdFor(def)
+	if not id then return nil end
+	local s = Instance.new("Sound")
+	s.Name = "Sfx_" .. name
+	s.SoundId = id
+	s.Volume = (def.Volume or 0.6) * (volumeMul or 1)
+	s.PlaybackSpeed = pitch or 1
+	s.Parent = parent or SoundService
+	s:Play()
+	Debris:AddItem(s, def.MaxTime or 8)
+	return s
+end
+
+-- dźwięk w pętli (np. wiatr); wywołujący niszczy go sam
+function Sfx.Loop(name, parent)
+	local def = Config.Sounds[name]
+	local id = soundIdFor(def)
+	if not id then return nil end
+	local s = Instance.new("Sound")
+	s.Name = "Sfx_" .. name
+	s.SoundId = id
+	s.Looped = true
+	s.Volume = 0
+	s.Parent = parent or SoundService
+	s:Play()
+	return s, def.Volume or 0.5
+end
+
+---------------------------------------------------------------------
+-- MUZYKA W LOBBY
+---------------------------------------------------------------------
+local music
+local musicOn = true
+local ducked = false
+
+local function applyMusic()
+	if not music then return end
+	local def = Config.Sounds.LobbyMusic
+	local target = (musicOn and not ducked) and (def.Volume or 0.3) or 0
+	TweenService:Create(music, TweenInfo.new(0.8), { Volume = target }):Play()
+end
+
+function Sfx.MusicAvailable()
+	return soundIdFor(Config.Sounds.LobbyMusic) ~= nil
+end
+
+function Sfx.InitMusic()
+	if music or not Sfx.MusicAvailable() then return end
+	music = Instance.new("Sound")
+	music.Name = "MuzykaLobby"
+	music.SoundId = soundIdFor(Config.Sounds.LobbyMusic)
+	music.Looped = true
+	music.Volume = 0
+	music.Parent = SoundService
+	music:Play()
+	applyMusic()
+end
+
+function Sfx.SetMusicOn(on)
+	musicOn = on ~= false
+	applyMusic()
+end
+
+function Sfx.IsMusicOn()
+	return musicOn
+end
+
+-- przyciszenie muzyki na czas skoku
+function Sfx.DuckMusic(on)
+	ducked = on
+	applyMusic()
+end
+
+return Sfx
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX00000011"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[--[[
 	UI (ModuleScript)  –  StarterPlayerScripts > SkiClient > UI
 	Cały interfejs gry tworzony z kodu: monety, nagroda dzienna, wybór skoczni,
 	sklep ze sprzętem, sklep Robux, pomoc, HUD skoku, tablica wyników, powiadomienia.
@@ -7687,6 +7851,77 @@ function UI.JumpHud.Show(visible, info)
 	end
 end
 
+-- duży licznik odległości za punktem K (nil = ukryj); banner = pokaż „ZA PUNKTEM K!”
+function UI.JumpHud.LiveDistance(dist, banner)
+	if not hud or not hud.root then return end
+	if not hud.liveDist then
+		hud.liveDist = label({
+			Parent = hud.root, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.13),
+			Size = UDim2.fromOffset(360, 80), TextSize = 72, Font = Enum.Font.GothamBlack,
+			TextColor3 = Color3.fromRGB(255, 220, 70), Text = "", Visible = false,
+		})
+		new("UIStroke", { Parent = hud.liveDist, Thickness = 3, Color = Color3.fromRGB(40, 28, 0) })
+		hud.kBanner = label({
+			Parent = hud.root, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.25),
+			Size = UDim2.fromOffset(420, 54), TextSize = 40, Font = Enum.Font.GothamBlack,
+			BackgroundColor3 = Color3.fromRGB(220, 35, 45), BackgroundTransparency = 0.05,
+			Text = "ZA PUNKTEM K!", Visible = false,
+		})
+		corner(12).Parent = hud.kBanner
+	end
+	if not dist then
+		hud.liveDist.Visible = false
+		hud.kBanner.Visible = false
+		return
+	end
+	hud.liveDist.Visible = true
+	hud.liveDist.Text = string.format("%.1f m", dist)
+	if banner then
+		hud.kBanner.Visible = true
+		hud.kBanner.Size = UDim2.fromOffset(300, 40)
+		TweenService:Create(hud.kBanner, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Size = UDim2.fromOffset(420, 54) }):Play()
+		local id = (hud.kId or 0) + 1
+		hud.kId = id
+		task.delay(1.8, function()
+			if hud.kId == id then hud.kBanner.Visible = false end
+		end)
+	end
+end
+
+-- monety wlatują do licznika (po skoku)
+function UI.FlyCoins(amount)
+	if not refs.coins or not gui or (amount or 0) <= 0 then return end
+	local n = math.clamp(math.floor(amount / 25), 4, 14)
+	local target = refs.coins.AbsolutePosition + refs.coins.AbsoluteSize / 2
+	local origin = gui.AbsolutePosition
+	local size = gui.AbsoluteSize
+	if size.X <= 0 or size.Y <= 0 then return end
+	local tx, ty = (target.X - origin.X) / size.X, (target.Y - origin.Y) / size.Y
+	for i = 1, n do
+		task.delay(i * 0.06, function()
+			local c = label({
+				Parent = gui, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(44, 44), TextSize = 36,
+				Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * 0.12, 0.55 + (math.random() - 0.5) * 0.1),
+				Text = "💰", ZIndex = 30,
+			})
+			local tw = TweenService:Create(c, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+				{ Position = UDim2.fromScale(tx, ty), TextSize = 22 })
+			tw.Completed:Connect(function()
+				c:Destroy()
+				if i == n and refs.coinsScale then
+					refs.coinsScale.Scale = 1.25
+					TweenService:Create(refs.coinsScale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+				end
+			end)
+			tw:Play()
+			if i % 3 == 1 and callbacks and callbacks.onCoinSound then
+				callbacks.onCoinSound()
+			end
+		end)
+	end
+end
+
 -- samouczek zasłania środek ekranu, więc na ten czas chowa zwykłe komunikaty
 function UI.JumpHud.MuteMessages(on)
 	if hud and hud.message then
@@ -7792,6 +8027,8 @@ function UI.ShowResult(res, extra, onAgain)
 			coinText ..= string.format("  (x%.2g)", res.Multiplier)
 		end
 		line(coinText, 24, Color3.fromRGB(255, 220, 90))
+		-- monety wlatują do licznika
+		UI.FlyCoins((res.Coins or 0) + (res.RecordBonus or 0) + (res.TutorialReward or 0))
 		if res.TutorialReward and res.TutorialReward > 0 then
 			line("🎁 Samouczek ukończony!  +" .. fmt(res.TutorialReward) .. " 💰", 24, Color3.fromRGB(90, 230, 120), Enum.Font.GothamBlack)
 		end
@@ -8183,6 +8420,7 @@ local function buildMenus()
 		BackgroundColor3 = C.bg, BackgroundTransparency = 0.15,
 	}, { corner(14), stroke() })
 	refs.coins = label({ Parent = top, Size = UDim2.fromScale(1, 1), Text = "💰 ...", TextSize = 28, Font = Enum.Font.GothamBlack })
+	refs.coinsScale = new("UIScale", { Parent = refs.coins })
 	refs.daily = button("🎁 ...", C.panel2, {
 		Parent = menus, Size = UDim2.fromOffset(250, 42), Position = UDim2.fromOffset(16, 132), TextSize = 17,
 	}, function()
@@ -8199,6 +8437,16 @@ local function buildMenus()
 		BackgroundColor3 = C.bg, BackgroundTransparency = 0.25, Text = "☀ Słonecznie", TextSize = 17,
 	})
 	corner(10).Parent = refs.weather
+	-- muzyka w lobby: włącz / wycisz (tylko gdy właściciel wpisał numer muzyki w Config)
+	refs.musicBtn = button("🎵 MUZYKA: WŁ", C.panel2, {
+		Parent = menus, Size = UDim2.fromOffset(170, 44), Position = UDim2.fromOffset(16, 218), TextSize = 16,
+		Visible = callbacks and callbacks.musicAvailable and callbacks.musicAvailable() or false,
+	}, function()
+		if callbacks and callbacks.onToggleMusic then
+			local on = callbacks.onToggleMusic()
+			refs.musicBtn.Text = on and "🎵 MUZYKA: WŁ" or "🔇 MUZYKA: WYŁ"
+		end
+	end)
 
 	-- przyciski główne
 	local col = new("Frame", {

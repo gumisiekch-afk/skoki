@@ -20,6 +20,21 @@ Config.Tutorial = { HillId = "K60", Reward = 500 }
 -- wyraźna podpowiedź telemarku. Domyślnie włączony przez pierwsze AutoJumps skoków.
 -- Skoki w Łatwym nie liczą się do rankingów, a w turniejach zawsze obowiązuje Normalny.
 Config.Easy = { AutoJumps = 10, PressWindowMul = 1.8, AutoBalance = 2.2 }
+
+-- DŹWIĘKI
+-- Id = numer audio z Creator Store (create.roblox.com/store/audio). Używaj tylko audio oznaczonego jako
+-- publiczne/darmowe do użycia w grach – inne nie zagrają w opublikowanej grze. Numer to liczba z adresu strony
+-- dźwięku (…/store/asset/<NUMER>/…). Id = 0 = wyłączone: wtedy gra wbudowany dźwięk Robloxa (Fallback), jeśli jest.
+Config.Sounds = {
+	Wind = { Id = 0, Fallback = "rbxasset://sounds/action_falling.mp3", Volume = 0.55 },     -- szum wiatru (pętla)
+	Start = { Id = 0, Fallback = "rbxasset://sounds/action_jump.mp3", Volume = 0.35 },       -- odepchnięcie z belki
+	Takeoff = { Id = 0, Fallback = "rbxasset://sounds/action_jump.mp3", Volume = 0.8 },      -- odbicie z progu
+	Landing = { Id = 0, Fallback = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.8 }, -- lądowanie
+	Crowd = { Id = 0, Volume = 0.8, MaxTime = 8 },     -- wiwat kibiców (np. wyszukaj „crowd cheer”)
+	Fanfare = { Id = 0, Volume = 0.7, MaxTime = 8 },   -- fanfara przy rekordzie życiowym („fanfare”)
+	Coins = { Id = 0, Volume = 0.45, MaxTime = 3 },    -- brzęk monet („coin”)
+	LobbyMusic = { Id = 0, Volume = 0.3 },             -- muzyka w lobby, w pętli („winter”, „ski”)
+}
 Config.HILL_SPACING = 190 -- odstęp między skoczniami (studs, oś Z)
 Config.LANDING_WIDTH = 26 -- szerokość zeskoku (m)
 Config.INRUN_WIDTH = 3.4  -- szerokość rozbiegu (m)
