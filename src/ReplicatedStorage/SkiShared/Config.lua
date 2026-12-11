@@ -21,6 +21,70 @@ Config.Tutorial = { HillId = "K60", Reward = 500 }
 -- Skoki w Łatwym nie liczą się do rankingów, a w turniejach zawsze obowiązuje Normalny.
 Config.Easy = { AutoJumps = 10, PressWindowMul = 1.8, AutoBalance = 2.2 }
 
+-- CELE: MISJE DZIENNE, OSIĄGNIĘCIA, POZIOM GRACZA
+-- Misje: co dzień (UTC) serwer losuje MissionsPerDay różnych misji. Goal = {min, max} – cel losowany z zakresu.
+-- Nagroda przyznawana automatycznie przez serwer w chwili wykonania.
+Config.MissionsPerDay = 3
+Config.Missions = {
+	{ Id = "telemark", Text = "Wyląduj telemarkiem %d razy", Goal = { 3, 5 }, Reward = 300 },
+	{ Id = "beyondK", Text = "Skocz za punkt K %d razy", Goal = { 2, 3 }, Reward = 400 },
+	{ Id = "jumpsHill", Text = "Oddaj %d skoków na %s", Goal = { 5, 10 }, Reward = 250 },
+	{ Id = "jumps", Text = "Oddaj %d skoków", Goal = { 10, 15 }, Reward = 200 },
+	{ Id = "perfect", Text = "Zrób %d idealnych wybić", Goal = { 3, 5 }, Reward = 300 },
+	{ Id = "streak", Text = "Ustań %d skoków z rzędu", Goal = { 5, 8 }, Reward = 350 },
+	{ Id = "tour", Text = "Weź udział w %d konkursie PŚ", Goal = { 1, 1 }, Reward = 500 },
+}
+
+-- Osiągnięcia: Stat = licznik w data.Stats (albo pole profilu), Need = próg. BadgeId = numer odznaki Roblox
+-- (Creator Dashboard > gra > Associated Items > Badges); 0 = bez odznaki.
+Config.Achievements = {
+	{ Id = "jumps1", Icon = "⛷", Name = "Pierwszy skok", Desc = "Oddaj pierwszy skok", Stat = "Jumps", Need = 1, Reward = 100, BadgeId = 0 },
+	{ Id = "jumps10", Icon = "⛷", Name = "Rozgrzewka", Desc = "Oddaj 10 skoków", Stat = "Jumps", Need = 10, Reward = 200, BadgeId = 0 },
+	{ Id = "jumps100", Icon = "🎿", Name = "Stały bywalec", Desc = "Oddaj 100 skoków", Stat = "Jumps", Need = 100, Reward = 1000, BadgeId = 0 },
+	{ Id = "jumps500", Icon = "🏔", Name = "Weteran skoczni", Desc = "Oddaj 500 skoków", Stat = "Jumps", Need = 500, Reward = 3000, BadgeId = 0 },
+	{ Id = "tele1", Icon = "🦵", Name = "Pierwszy telemark", Desc = "Wyląduj telemarkiem", Stat = "Telemarks", Need = 1, Reward = 150, BadgeId = 0 },
+	{ Id = "tele50", Icon = "🦵", Name = "Mistrz telemarku", Desc = "50 lądowań telemarkiem", Stat = "Telemarks", Need = 50, Reward = 800, BadgeId = 0 },
+	{ Id = "k1", Icon = "🎯", Name = "Za punktem K", Desc = "Ustań skok za punktem K", Stat = "BeyondK", Need = 1, Reward = 200, BadgeId = 0 },
+	{ Id = "k25", Icon = "🎯", Name = "Snajper", Desc = "25 ustanych skoków za punktem K", Stat = "BeyondK", Need = 25, Reward = 800, BadgeId = 0 },
+	{ Id = "d50", Icon = "📏", Name = "50 metrów", Desc = "Skocz 50 m", Stat = "BestDist", Need = 50, Reward = 100, BadgeId = 0 },
+	{ Id = "d100", Icon = "📏", Name = "Sto metrów!", Desc = "Skocz 100 m", Stat = "BestDist", Need = 100, Reward = 500, BadgeId = 0 },
+	{ Id = "d150", Icon = "🚀", Name = "150 metrów", Desc = "Skocz 150 m", Stat = "BestDist", Need = 150, Reward = 1000, BadgeId = 0 },
+	{ Id = "d200", Icon = "🚀", Name = "Lotnik", Desc = "Skocz 200 m na mamucie", Stat = "BestDist", Need = 200, Reward = 2500, BadgeId = 0 },
+	{ Id = "perfect1", Icon = "⚡", Name = "Idealne wybicie", Desc = "Wybij się idealnie z progu", Stat = "Perfect", Need = 1, Reward = 200, BadgeId = 0 },
+	{ Id = "pts120", Icon = "💯", Name = "120 punktów", Desc = "Zdobądź 120 pkt w jednym skoku", Stat = "MaxPoints", Need = 120, Reward = 500, BadgeId = 0 },
+	{ Id = "style57", Icon = "👨‍⚖️", Name = "Piękny styl", Desc = "Noty sędziów razem 57+", Stat = "MaxStyle", Need = 57, Reward = 500, BadgeId = 0 },
+	{ Id = "hs", Icon = "🔥", Name = "Rozmiar skoczni", Desc = "Ustań skok na odległość HS", Stat = "HSJumps", Need = 1, Reward = 600, BadgeId = 0 },
+	{ Id = "kK60", Icon = "🥉", Name = "Pogromca K-60", Desc = "Ustań skok za K na Skoczni Treningowej", Stat = "K_K60", Need = 1, Reward = 200, BadgeId = 0 },
+	{ Id = "kK95", Icon = "🥈", Name = "Pogromca K-95", Desc = "Ustań skok za K na Skoczni Normalnej", Stat = "K_K95", Need = 1, Reward = 400, BadgeId = 0 },
+	{ Id = "kK125", Icon = "🥇", Name = "Pogromca K-125", Desc = "Ustań skok za K na Skoczni Dużej", Stat = "K_K125", Need = 1, Reward = 700, BadgeId = 0 },
+	{ Id = "kK200", Icon = "🏆", Name = "Pogromca mamuta", Desc = "Ustań skok za K na Skoczni Mamuciej", Stat = "K_K200", Need = 1, Reward = 1500, BadgeId = 0 },
+	{ Id = "hills", Icon = "🗺", Name = "Wszystkie skocznie", Desc = "Odblokuj wszystkie skocznie", Stat = "HillsOwned", Need = 4, Reward = 2000, BadgeId = 0 },
+	{ Id = "tour1", Icon = "🏁", Name = "Debiut w PŚ", Desc = "Wystartuj w konkursie Pucharu Świata", Stat = "Starts", Need = 1, Reward = 300, BadgeId = 0 },
+	{ Id = "podium", Icon = "🥇", Name = "Na podium", Desc = "Stań na podium konkursu PŚ", Stat = "Podiums", Need = 1, Reward = 1000, BadgeId = 0 },
+	{ Id = "win", Icon = "👑", Name = "Zwycięzca", Desc = "Wygraj konkurs Pucharu Świata", Stat = "Wins", Need = 1, Reward = 2000, BadgeId = 0 },
+	{ Id = "lvl10", Icon = "⭐", Name = "Kadrowicz", Desc = "Osiągnij poziom 10", Stat = "Level", Need = 10, Reward = 500, BadgeId = 0 },
+	{ Id = "daily7", Icon = "📅", Name = "Cały tydzień", Desc = "Odbierz nagrodę dzienną 7 dni z rzędu", Stat = "DailyStreak", Need = 7, Reward = 700, BadgeId = 0 },
+}
+
+-- Poziom: XP za skok = Base + punkty/PointsDiv (+ bonusy). Do następnego poziomu potrzeba Need(L) XP.
+Config.Level = {
+	Max = 50,
+	Base = 10, PointsDiv = 10, Telemark = 5, BeyondK = 10, Fall = 5,
+	Need = function(level) return 100 + (level - 1) * 40 end,
+	Reward = function(level) return 100 + level * 20 end, -- monety za awans na dany poziom
+	Titles = { -- od którego poziomu
+		{ 1, "Junior" }, { 5, "Młodzik" }, { 10, "Kadrowicz" }, { 15, "Kontynentalny" }, { 20, "Pucharowicz" },
+		{ 25, "Medalista" }, { 30, "Lotnik" }, { 40, "Mistrz Świata" }, { 50, "Legenda" },
+	},
+}
+function Config.TitleFor(level)
+	local t = Config.Level.Titles[1][2]
+	for _, e in ipairs(Config.Level.Titles) do
+		if level >= e[1] then t = e[2] end
+	end
+	return t
+end
+
 -- DŹWIĘKI
 -- Id = numer audio z Creator Store (create.roblox.com/store/audio). Używaj tylko audio oznaczonego jako
 -- publiczne/darmowe do użycia w grach – inne nie zagrają w opublikowanej grze. Numer to liczba z adresu strony

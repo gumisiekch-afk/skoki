@@ -516,6 +516,77 @@ end
 ---------------------------------------------------------------------
 -- STAN
 ---------------------------------------------------------------------
+-- poziom gracza (lewy górny róg) i okno CELE (misje + osiągnięcia)
+local function refreshGoals()
+	if not state or not state.Progress then return end
+	local pr = state.Progress
+	if refs.levelText then
+		refs.levelText.Text = string.format("⭐ %d  %s", pr.Level, pr.Title)
+		refs.levelFill.Size = UDim2.fromScale(pr.XPNeed > 0 and math.clamp(pr.XP / pr.XPNeed, 0, 1) or 1, 1)
+	end
+	if refs.goalsHeader then
+		refs.goalsHeader.Text = string.format("⭐ Poziom %d – %s", pr.Level, pr.Title)
+		refs.goalsXP.Text = pr.XPNeed > 0 and string.format("%d / %d XP do następnego poziomu", pr.XP, pr.XPNeed) or "Maksymalny poziom!"
+		refs.goalsXPFill.Size = UDim2.fromScale(pr.XPNeed > 0 and math.clamp(pr.XP / pr.XPNeed, 0, 1) or 1, 1)
+	end
+	if refs.missionList then
+		for _, ch in ipairs(refs.missionList:GetChildren()) do
+			if ch:IsA("Frame") then ch:Destroy() end
+		end
+		for i, m in ipairs(pr.Missions or {}) do
+			local row = new("Frame", {
+				Parent = refs.missionList, Size = UDim2.new(1, 0, 0, 58), BackgroundColor3 = C.panel, LayoutOrder = i, ZIndex = 5,
+			}, { corner(10) })
+			label({
+				Parent = row, Size = UDim2.new(1, -150, 0, 28), Position = UDim2.fromOffset(12, 4), ZIndex = 6,
+				Text = (m.Done and "✅ " or "🎯 ") .. m.Text, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = m.Done and C.green or C.text,
+			})
+			label({
+				Parent = row, Size = UDim2.fromOffset(130, 28), Position = UDim2.new(1, -140, 0, 4), ZIndex = 6,
+				Text = "+" .. fmt(m.Reward) .. " 💰", TextSize = 18, TextColor3 = C.gold, TextXAlignment = Enum.TextXAlignment.Right,
+			})
+			local bg = new("Frame", {
+				Parent = row, Size = UDim2.new(1, -24, 0, 14), Position = UDim2.fromOffset(12, 36), BackgroundColor3 = C.bg, ZIndex = 6,
+			}, { corner(7) })
+			new("Frame", {
+				Parent = bg, Size = UDim2.fromScale(math.clamp(m.Progress / math.max(m.Goal, 1), 0, 1), 1),
+				BackgroundColor3 = m.Done and C.green or C.blue, ZIndex = 7,
+			}, { corner(7) })
+			label({
+				Parent = bg, Size = UDim2.fromScale(1, 1), ZIndex = 8, TextSize = 12,
+				Text = string.format("%d / %d", m.Progress, m.Goal),
+			})
+		end
+	end
+	if refs.achGrid then
+		for _, ch in ipairs(refs.achGrid:GetChildren()) do
+			if ch:IsA("Frame") then ch:Destroy() end
+		end
+		local got = 0
+		for i, a in ipairs(Config.Achievements) do
+			local has = pr.Achievements and pr.Achievements[a.Id]
+			if has then got += 1 end
+			local cell = new("Frame", {
+				Parent = refs.achGrid, BackgroundColor3 = has and Color3.fromRGB(40, 70, 50) or C.panel, LayoutOrder = i, ZIndex = 5,
+			}, { corner(10) })
+			label({
+				Parent = cell, Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 4), ZIndex = 6,
+				Text = has and a.Icon or "🔒", TextSize = 32,
+			})
+			label({
+				Parent = cell, Size = UDim2.new(1, -8, 0, 22), Position = UDim2.fromOffset(4, 46), ZIndex = 6,
+				Text = a.Name, TextSize = 16, TextColor3 = has and C.text or C.sub, TextScaled = false, TextWrapped = true,
+			})
+			label({
+				Parent = cell, Size = UDim2.new(1, -8, 0, 34), Position = UDim2.fromOffset(4, 68), ZIndex = 6,
+				Text = a.Desc .. "  +" .. fmt(a.Reward), TextSize = 12, Font = Enum.Font.Gotham, TextColor3 = C.sub, TextWrapped = true,
+			})
+		end
+		refs.achTitle.Text = string.format("🏅 Osiągnięcia: %d / %d", got, #Config.Achievements)
+	end
+end
+
 local function refreshDifficulty()
 	local b = refs.diffBtn
 	if not b or not state then return end
@@ -534,6 +605,7 @@ function UI.SetState(newState)
 	stateTime = os.clock()
 	refs.coins.Text = "💰 " .. fmt(state.Coins)
 	refreshDifficulty()
+	refreshGoals()
 	-- pierwsze wejście: zaproszenie do samouczka
 	if not refs.welcomeShown and (state.TotalJumps or 0) == 0 and not state.TutorialDone and modals.Welcome then
 		refs.welcomeShown = true
@@ -753,6 +825,7 @@ function UI.ShowResult(res, extra, onAgain)
 	for _, ch in ipairs(c:GetChildren()) do
 		if not ch:IsA("UIListLayout") then ch:Destroy() end
 	end
+	c.CanvasPosition = Vector2.zero
 	local order = 0
 	local function line(text, size, color, font, height)
 		order += 1
@@ -787,8 +860,39 @@ function UI.ShowResult(res, extra, onAgain)
 			coinText ..= string.format("  (x%.2g)", res.Multiplier)
 		end
 		line(coinText, 24, Color3.fromRGB(255, 220, 90))
+		-- postęp: XP, awans, misje, osiągnięcia
+		local pg = res.Progress
+		if pg then
+			local info = pg.info
+			if info then
+				line(string.format("⭐ +%d XP  •  poziom %d (%d / %d)", pg.xp or 0, info.Level, info.XP, info.XPNeed), 18, C.gold)
+			end
+			if pg.levelUp then
+				line(string.format("⭐ AWANS! Poziom %d – %s  +%s 💰", pg.levelUp, pg.title or "", fmt(pg.levelReward or 0)), 22,
+					C.gold, Enum.Font.GothamBlack)
+			end
+			-- misje i osiągnięcia zebrane w jednej linii, żeby okno się nie przepełniało
+			local done, sum = {}, 0
+			for _, m in ipairs(pg.missions or {}) do
+				table.insert(done, "🎯 " .. m.Text)
+				sum += m.Reward
+			end
+			for _, a in ipairs(pg.achievements or {}) do
+				table.insert(done, a.Icon .. " " .. a.Name)
+				sum += a.Reward
+			end
+			if #done > 0 then
+				line(table.concat(done, "  •  ") .. "   +" .. fmt(sum) .. " 💰", 17, C.green, nil, #done > 2 and 48 or 26)
+			end
+		end
 		-- monety wlatują do licznika
-		UI.FlyCoins((res.Coins or 0) + (res.RecordBonus or 0) + (res.TutorialReward or 0))
+		local extraCoins = 0
+		if res.Progress then
+			extraCoins += res.Progress.levelReward or 0
+			for _, m in ipairs(res.Progress.missions or {}) do extraCoins += m.Reward end
+			for _, a in ipairs(res.Progress.achievements or {}) do extraCoins += a.Reward end
+		end
+		UI.FlyCoins((res.Coins or 0) + (res.RecordBonus or 0) + (res.TutorialReward or 0) + extraCoins)
 		if res.TutorialReward and res.TutorialReward > 0 then
 			line("🎁 Samouczek ukończony!  +" .. fmt(res.TutorialReward) .. " 💰", 24, Color3.fromRGB(90, 230, 120), Enum.Font.GothamBlack)
 		end
@@ -1208,9 +1312,23 @@ local function buildMenus()
 		end
 	end)
 
+	-- poziom gracza
+	local lvl = new("Frame", {
+		Parent = menus, Size = UDim2.fromOffset(250, 52), Position = UDim2.fromOffset(16, 270),
+		BackgroundColor3 = C.bg, BackgroundTransparency = 0.15,
+	}, { corner(12), stroke() })
+	refs.levelText = label({
+		Parent = lvl, Size = UDim2.new(1, -16, 0, 28), Position = UDim2.fromOffset(8, 2), Text = "⭐ 1  Junior",
+		TextSize = 20, Font = Enum.Font.GothamBlack, TextColor3 = C.gold, TextXAlignment = Enum.TextXAlignment.Left,
+	})
+	local lvlBg = new("Frame", {
+		Parent = lvl, Size = UDim2.new(1, -16, 0, 12), Position = UDim2.fromOffset(8, 32), BackgroundColor3 = C.panel,
+	}, { corner(6) })
+	refs.levelFill = new("Frame", { Parent = lvlBg, Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold }, { corner(6) })
+
 	-- przyciski główne
 	local col = new("Frame", {
-		Parent = menus, Size = UDim2.fromOffset(210, 502), Position = UDim2.new(1, -226, 0.5, -251), BackgroundTransparency = 1,
+		Parent = menus, Size = UDim2.fromOffset(210, 568), Position = UDim2.new(1, -226, 0.5, -284), BackgroundTransparency = 1,
 	}, { new("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }) })
 	button("⛷ SKACZ", C.accent, { Parent = col, Size = UDim2.new(1, 0, 0, 70), TextSize = 30, LayoutOrder = 0 }, function()
 		openModal("Hills")
@@ -1232,6 +1350,9 @@ local function buildMenus()
 	end)
 	button("❓ JAK GRAĆ", C.panel2, { Parent = col, Size = UDim2.new(1, 0, 0, 44), TextSize = 18, LayoutOrder = 6 }, function()
 		openModal("Help")
+	end)
+	button("🎯 CELE", Color3.fromRGB(230, 110, 30), { Parent = col, Size = UDim2.new(1, 0, 0, 54), TextSize = 22, LayoutOrder = 8 }, function()
+		openModal("Goals")
 	end)
 	-- tryb Łatwy / Normalny (zapisywany na serwerze w Settings)
 	refs.diffBtn = button("🟢 TRYB: ŁATWY", Color3.fromRGB(40, 150, 80), {
@@ -1347,6 +1468,38 @@ local function buildMenus()
 	end)
 	showCard(1)
 
+	-- CELE: poziom, misje dzienne, osiągnięcia
+	local _, gc = makeModal("Goals", 820, 560, "Cele")
+	local gscroll = new("ScrollingFrame", {
+		Parent = gc, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ScrollBarThickness = 8,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 5, BorderSizePixel = 0,
+	}, { new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	refs.goalsHeader = label({
+		Parent = gscroll, Size = UDim2.new(1, -12, 0, 32), Text = "⭐ Poziom 1", TextSize = 24, Font = Enum.Font.GothamBlack,
+		TextColor3 = C.gold, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 1, ZIndex = 5,
+	})
+	local gxp = new("Frame", {
+		Parent = gscroll, Size = UDim2.new(1, -12, 0, 22), BackgroundColor3 = C.panel, LayoutOrder = 2, ZIndex = 5,
+	}, { corner(11) })
+	refs.goalsXPFill = new("Frame", { Parent = gxp, Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, ZIndex = 6 }, { corner(11) })
+	refs.goalsXP = label({ Parent = gxp, Size = UDim2.fromScale(1, 1), Text = "", TextSize = 16, ZIndex = 7 })
+	label({
+		Parent = gscroll, Size = UDim2.new(1, -12, 0, 30), Text = "🎯 Misje dzienne (nowe codziennie)", TextSize = 22,
+		Font = Enum.Font.GothamBlack, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 3, ZIndex = 5,
+	})
+	refs.missionList = new("Frame", {
+		Parent = gscroll, Size = UDim2.new(1, -12, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
+		LayoutOrder = 4, ZIndex = 5,
+	}, { new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	refs.achTitle = label({
+		Parent = gscroll, Size = UDim2.new(1, -12, 0, 30), Text = "🏅 Osiągnięcia", TextSize = 22,
+		Font = Enum.Font.GothamBlack, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 5, ZIndex = 5,
+	})
+	refs.achGrid = new("Frame", {
+		Parent = gscroll, Size = UDim2.new(1, -12, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
+		LayoutOrder = 6, ZIndex = 5,
+	}, { new("UIGridLayout", { CellSize = UDim2.fromOffset(180, 106), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
+
 	-- powitanie nowego gracza: zaproszenie do samouczka
 	local _, wc = makeModal("Welcome", 600, 400, "Witaj na skoczni!")
 	label({ Parent = wc, Size = UDim2.new(1, 0, 0, 96), Text = "⛷", TextSize = 80, ZIndex = 5 })
@@ -1370,7 +1523,12 @@ local function buildMenus()
 	end)
 
 	-- wyniki
-	local _, resC = makeModal("Result", 640, 500, "Wynik skoku")
+	local _, resBox = makeModal("Result", 660, 540, "Wynik skoku")
+	-- przewijane, żeby przy wielu nagrodach przyciski nie wypadały poza okno
+	local resC = new("ScrollingFrame", {
+		Parent = resBox, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ScrollBarThickness = 6,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 5, BorderSizePixel = 0,
+	})
 	refs.resultContent = resC
 	new("UIListLayout", { Parent = resC, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center })
 	-- okno wyników jest poza "menus", więc widać je od razu po skoku
