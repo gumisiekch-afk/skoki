@@ -66,6 +66,10 @@ local function defaultProfile()
 		Starts = 0,
 		TourWins = 0,
 		TutorialDone = false,
+		-- etap 3 (misje / osiągnięcia / poziom) – uzupełniane przez Progression.Ensure
+		Stats = {},
+		Achievements = {},
+		Missions = { Day = 0, List = {} },
 	}
 end
 

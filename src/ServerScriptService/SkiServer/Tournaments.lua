@@ -175,6 +175,7 @@ local function onCeremony()
 			data.Starts = (data.Starts or 0) + 1
 			if place <= 3 then data.Podiums = (data.Podiums or 0) + 1 end
 			if place == 1 then data.Wins = (data.Wins or 0) + 1 end
+			if deps.OnTourResult then deps.OnTourResult(player, data) end
 			deps.DataManager.MarkDirty(player)
 			deps.pushState(player)
 			deps.SubmitWC(player, data.WCPoints)

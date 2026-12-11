@@ -25,6 +25,7 @@ local Monetization = require(script:WaitForChild("Monetization"))
 local WorldBuilder = require(script:WaitForChild("WorldBuilder"))
 local Leaderboards = require(script:WaitForChild("Leaderboards"))
 local Tournaments = require(script:WaitForChild("Tournaments"))
+local Progression = require(script:WaitForChild("Progression"))
 
 -- postacie pojawiają się dopiero, gdy mapa jest gotowa
 Players.CharacterAutoLoads = false
@@ -114,6 +115,17 @@ local function notifyAll(text, kind)
 	Notify:FireAllClients(text, kind or "info")
 end
 
+Progression.Init({
+	notify = notify,
+	onLevel = function(player, level, title)
+		local data = DataManager.Get(player)
+		if data then
+			Progression.ApplyTitle(player, data)
+		end
+		notify(player, string.format("⭐ AWANS! Poziom %d – %s", level, title), "good")
+	end,
+})
+
 local function updateLeaderstats(player, data)
 	local ls = player:FindFirstChild("leaderstats")
 	if not ls then
@@ -165,6 +177,7 @@ local function buildState(player)
 		Skills = data.Skills,
 		Settings = data.Settings,
 		EasyActive = isEasy(data),
+		Progress = Progression.State(data),
 		Difficulty = (data.Settings and data.Settings.Difficulty) or "auto",
 		TutorialDone = data.TutorialDone == true,
 		Bought = data.Bought or {},
@@ -183,6 +196,8 @@ local function pushState(player)
 	if not data or not player.Parent then
 		return
 	end
+	-- osiągnięcia zależne od stanu (nagroda dzienna, skocznie, turnieje) sprawdzamy przy każdej zmianie stanu
+	Progression.Check(player, data)
 	updateLeaderstats(player, data)
 	refreshGear(player)
 	StateChanged:FireClient(player, buildState(player))
@@ -525,12 +540,19 @@ local function onPlayerAdded(player)
 		sessions[player] = nil
 		suitBackup[player] = nil
 		task.spawn(setupCharacter, player, char)
+		task.delay(1, function()
+			local d = DataManager.Get(player)
+			if d then Progression.ApplyTitle(player, d) end
+		end)
 	end)
 	if player.Character then
 		task.spawn(setupCharacter, player, player.Character)
 	end
 	local data = DataManager.Load(player)
 	if not data then return end
+	Progression.Ensure(data)
+	Progression.RefreshMissions(data)
+	Progression.ApplyTitle(player, data)
 	pushState(player)
 	refreshGear(player)
 	if not DataManager.SavingEnabled(player) then
@@ -747,6 +769,12 @@ FinishJump.OnServerInvoke = function(player, payload)
 		data.Coins += tutorialReward
 	end
 	data.TotalJumps += 1
+	-- misje, osiągnięcia i XP – tylko z danych zweryfikowanych przez serwer
+	local prog = Progression.OnJump(player, data, {
+		hillId = s.hillId, distance = res.Distance, landing = landing, takeoffQ = jump.takeoffQ,
+		points = res.Total, style = res.StylePoints, K = hill.K, HS = hill.HS, tour = s.tour,
+	})
+	prog.info = Progression.State(data)
 	DataManager.MarkDirty(player)
 	pushState(player)
 
@@ -766,6 +794,7 @@ FinishJump.OnServerInvoke = function(player, payload)
 	res.HillId = s.hillId
 	res.Easy = s.easy
 	res.TutorialReward = tutorialReward
+	res.Progress = prog
 	return { ok = true, result = res }
 end
 
@@ -1123,6 +1152,9 @@ Tournaments.Init({
 	TourUpdate = TourUpdate,
 	pushState = pushState,
 	notify = notify,
+	OnTourResult = function(player, data)
+		Progression.OnTour(player, data)
+	end,
 	notifyAll = notifyAll,
 	BuildArena = function(venue)
 		WorldBuilder.BuildArena(venue, world)

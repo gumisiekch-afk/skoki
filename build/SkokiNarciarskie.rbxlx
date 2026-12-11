@@ -1,7 +1,7 @@
 <roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
-<Item class="Workspace" referent="RBX00000013"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties></Item>
-<Item class="Lighting" referent="RBX00000014"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item>
-<Item class="ReplicatedStorage" referent="RBX00000015"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000005"><Properties><string name="Name">SkiShared</string></Properties><Item class="ModuleScript" referent="RBX00000000"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="Workspace" referent="RBX00000014"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties></Item>
+<Item class="Lighting" referent="RBX00000015"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item>
+<Item class="ReplicatedStorage" referent="RBX00000016"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000005"><Properties><string name="Name">SkiShared</string></Properties><Item class="ModuleScript" referent="RBX00000000"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[--[[
 	Config (ModuleScript)  –  ReplicatedStorage > SkiShared > Config
 	Wszystkie ustawienia gry w jednym miejscu: skocznie, sprzęt, ceny, nagrody, Robux.
 	Po opublikowaniu gry wpisz swoje ID produktów i przepustek w sekcji MONETYZACJA.
@@ -23,6 +23,70 @@ Config.Tutorial = { HillId = "K60", Reward = 500 }
 -- wyraźna podpowiedź telemarku. Domyślnie włączony przez pierwsze AutoJumps skoków.
 -- Skoki w Łatwym nie liczą się do rankingów, a w turniejach zawsze obowiązuje Normalny.
 Config.Easy = { AutoJumps = 10, PressWindowMul = 1.8, AutoBalance = 2.2 }
+
+-- CELE: MISJE DZIENNE, OSIĄGNIĘCIA, POZIOM GRACZA
+-- Misje: co dzień (UTC) serwer losuje MissionsPerDay różnych misji. Goal = {min, max} – cel losowany z zakresu.
+-- Nagroda przyznawana automatycznie przez serwer w chwili wykonania.
+Config.MissionsPerDay = 3
+Config.Missions = {
+	{ Id = "telemark", Text = "Wyląduj telemarkiem %d razy", Goal = { 3, 5 }, Reward = 300 },
+	{ Id = "beyondK", Text = "Skocz za punkt K %d razy", Goal = { 2, 3 }, Reward = 400 },
+	{ Id = "jumpsHill", Text = "Oddaj %d skoków na %s", Goal = { 5, 10 }, Reward = 250 },
+	{ Id = "jumps", Text = "Oddaj %d skoków", Goal = { 10, 15 }, Reward = 200 },
+	{ Id = "perfect", Text = "Zrób %d idealnych wybić", Goal = { 3, 5 }, Reward = 300 },
+	{ Id = "streak", Text = "Ustań %d skoków z rzędu", Goal = { 5, 8 }, Reward = 350 },
+	{ Id = "tour", Text = "Weź udział w %d konkursie PŚ", Goal = { 1, 1 }, Reward = 500 },
+}
+
+-- Osiągnięcia: Stat = licznik w data.Stats (albo pole profilu), Need = próg. BadgeId = numer odznaki Roblox
+-- (Creator Dashboard > gra > Associated Items > Badges); 0 = bez odznaki.
+Config.Achievements = {
+	{ Id = "jumps1", Icon = "⛷", Name = "Pierwszy skok", Desc = "Oddaj pierwszy skok", Stat = "Jumps", Need = 1, Reward = 100, BadgeId = 0 },
+	{ Id = "jumps10", Icon = "⛷", Name = "Rozgrzewka", Desc = "Oddaj 10 skoków", Stat = "Jumps", Need = 10, Reward = 200, BadgeId = 0 },
+	{ Id = "jumps100", Icon = "🎿", Name = "Stały bywalec", Desc = "Oddaj 100 skoków", Stat = "Jumps", Need = 100, Reward = 1000, BadgeId = 0 },
+	{ Id = "jumps500", Icon = "🏔", Name = "Weteran skoczni", Desc = "Oddaj 500 skoków", Stat = "Jumps", Need = 500, Reward = 3000, BadgeId = 0 },
+	{ Id = "tele1", Icon = "🦵", Name = "Pierwszy telemark", Desc = "Wyląduj telemarkiem", Stat = "Telemarks", Need = 1, Reward = 150, BadgeId = 0 },
+	{ Id = "tele50", Icon = "🦵", Name = "Mistrz telemarku", Desc = "50 lądowań telemarkiem", Stat = "Telemarks", Need = 50, Reward = 800, BadgeId = 0 },
+	{ Id = "k1", Icon = "🎯", Name = "Za punktem K", Desc = "Ustań skok za punktem K", Stat = "BeyondK", Need = 1, Reward = 200, BadgeId = 0 },
+	{ Id = "k25", Icon = "🎯", Name = "Snajper", Desc = "25 ustanych skoków za punktem K", Stat = "BeyondK", Need = 25, Reward = 800, BadgeId = 0 },
+	{ Id = "d50", Icon = "📏", Name = "50 metrów", Desc = "Skocz 50 m", Stat = "BestDist", Need = 50, Reward = 100, BadgeId = 0 },
+	{ Id = "d100", Icon = "📏", Name = "Sto metrów!", Desc = "Skocz 100 m", Stat = "BestDist", Need = 100, Reward = 500, BadgeId = 0 },
+	{ Id = "d150", Icon = "🚀", Name = "150 metrów", Desc = "Skocz 150 m", Stat = "BestDist", Need = 150, Reward = 1000, BadgeId = 0 },
+	{ Id = "d200", Icon = "🚀", Name = "Lotnik", Desc = "Skocz 200 m na mamucie", Stat = "BestDist", Need = 200, Reward = 2500, BadgeId = 0 },
+	{ Id = "perfect1", Icon = "⚡", Name = "Idealne wybicie", Desc = "Wybij się idealnie z progu", Stat = "Perfect", Need = 1, Reward = 200, BadgeId = 0 },
+	{ Id = "pts120", Icon = "💯", Name = "120 punktów", Desc = "Zdobądź 120 pkt w jednym skoku", Stat = "MaxPoints", Need = 120, Reward = 500, BadgeId = 0 },
+	{ Id = "style57", Icon = "👨‍⚖️", Name = "Piękny styl", Desc = "Noty sędziów razem 57+", Stat = "MaxStyle", Need = 57, Reward = 500, BadgeId = 0 },
+	{ Id = "hs", Icon = "🔥", Name = "Rozmiar skoczni", Desc = "Ustań skok na odległość HS", Stat = "HSJumps", Need = 1, Reward = 600, BadgeId = 0 },
+	{ Id = "kK60", Icon = "🥉", Name = "Pogromca K-60", Desc = "Ustań skok za K na Skoczni Treningowej", Stat = "K_K60", Need = 1, Reward = 200, BadgeId = 0 },
+	{ Id = "kK95", Icon = "🥈", Name = "Pogromca K-95", Desc = "Ustań skok za K na Skoczni Normalnej", Stat = "K_K95", Need = 1, Reward = 400, BadgeId = 0 },
+	{ Id = "kK125", Icon = "🥇", Name = "Pogromca K-125", Desc = "Ustań skok za K na Skoczni Dużej", Stat = "K_K125", Need = 1, Reward = 700, BadgeId = 0 },
+	{ Id = "kK200", Icon = "🏆", Name = "Pogromca mamuta", Desc = "Ustań skok za K na Skoczni Mamuciej", Stat = "K_K200", Need = 1, Reward = 1500, BadgeId = 0 },
+	{ Id = "hills", Icon = "🗺", Name = "Wszystkie skocznie", Desc = "Odblokuj wszystkie skocznie", Stat = "HillsOwned", Need = 4, Reward = 2000, BadgeId = 0 },
+	{ Id = "tour1", Icon = "🏁", Name = "Debiut w PŚ", Desc = "Wystartuj w konkursie Pucharu Świata", Stat = "Starts", Need = 1, Reward = 300, BadgeId = 0 },
+	{ Id = "podium", Icon = "🥇", Name = "Na podium", Desc = "Stań na podium konkursu PŚ", Stat = "Podiums", Need = 1, Reward = 1000, BadgeId = 0 },
+	{ Id = "win", Icon = "👑", Name = "Zwycięzca", Desc = "Wygraj konkurs Pucharu Świata", Stat = "Wins", Need = 1, Reward = 2000, BadgeId = 0 },
+	{ Id = "lvl10", Icon = "⭐", Name = "Kadrowicz", Desc = "Osiągnij poziom 10", Stat = "Level", Need = 10, Reward = 500, BadgeId = 0 },
+	{ Id = "daily7", Icon = "📅", Name = "Cały tydzień", Desc = "Odbierz nagrodę dzienną 7 dni z rzędu", Stat = "DailyStreak", Need = 7, Reward = 700, BadgeId = 0 },
+}
+
+-- Poziom: XP za skok = Base + punkty/PointsDiv (+ bonusy). Do następnego poziomu potrzeba Need(L) XP.
+Config.Level = {
+	Max = 50,
+	Base = 10, PointsDiv = 10, Telemark = 5, BeyondK = 10, Fall = 5,
+	Need = function(level) return 100 + (level - 1) * 40 end,
+	Reward = function(level) return 100 + level * 20 end, -- monety za awans na dany poziom
+	Titles = { -- od którego poziomu
+		{ 1, "Junior" }, { 5, "Młodzik" }, { 10, "Kadrowicz" }, { 15, "Kontynentalny" }, { 20, "Pucharowicz" },
+		{ 25, "Medalista" }, { 30, "Lotnik" }, { 40, "Mistrz Świata" }, { 50, "Legenda" },
+	},
+}
+function Config.TitleFor(level)
+	local t = Config.Level.Titles[1][2]
+	for _, e in ipairs(Config.Level.Titles) do
+		if level >= e[1] then t = e[2] end
+	end
+	return t
+end
 
 -- DŹWIĘKI
 -- Id = numer audio z Creator Store (create.roblox.com/store/audio). Używaj tylko audio oznaczonego jako
@@ -969,7 +1033,7 @@ return Venues
 ]]></ProtectedString></Properties></Item>
 </Item>
 </Item>
-<Item class="ServerScriptService" referent="RBX00000016"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0000000B"><Properties><string name="Name">SkiServer</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ServerScriptService" referent="RBX00000017"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0000000C"><Properties><string name="Name">SkiServer</string><ProtectedString name="Source"><![CDATA[--[[
 	SkiServer (Script)  –  ServerScriptService > SkiServer
 	Główny skrypt serwera: budowa świata, dane graczy, skoki (z walidacją
 	przeciw oszustom), punktacja, nagrody, sklep, nagroda dzienna, sprzęt na postaci.
@@ -996,6 +1060,7 @@ local Monetization = require(script:WaitForChild("Monetization"))
 local WorldBuilder = require(script:WaitForChild("WorldBuilder"))
 local Leaderboards = require(script:WaitForChild("Leaderboards"))
 local Tournaments = require(script:WaitForChild("Tournaments"))
+local Progression = require(script:WaitForChild("Progression"))
 
 -- postacie pojawiają się dopiero, gdy mapa jest gotowa
 Players.CharacterAutoLoads = false
@@ -1085,6 +1150,17 @@ local function notifyAll(text, kind)
 	Notify:FireAllClients(text, kind or "info")
 end
 
+Progression.Init({
+	notify = notify,
+	onLevel = function(player, level, title)
+		local data = DataManager.Get(player)
+		if data then
+			Progression.ApplyTitle(player, data)
+		end
+		notify(player, string.format("⭐ AWANS! Poziom %d – %s", level, title), "good")
+	end,
+})
+
 local function updateLeaderstats(player, data)
 	local ls = player:FindFirstChild("leaderstats")
 	if not ls then
@@ -1136,6 +1212,7 @@ local function buildState(player)
 		Skills = data.Skills,
 		Settings = data.Settings,
 		EasyActive = isEasy(data),
+		Progress = Progression.State(data),
 		Difficulty = (data.Settings and data.Settings.Difficulty) or "auto",
 		TutorialDone = data.TutorialDone == true,
 		Bought = data.Bought or {},
@@ -1154,6 +1231,8 @@ local function pushState(player)
 	if not data or not player.Parent then
 		return
 	end
+	-- osiągnięcia zależne od stanu (nagroda dzienna, skocznie, turnieje) sprawdzamy przy każdej zmianie stanu
+	Progression.Check(player, data)
 	updateLeaderstats(player, data)
 	refreshGear(player)
 	StateChanged:FireClient(player, buildState(player))
@@ -1496,12 +1575,19 @@ local function onPlayerAdded(player)
 		sessions[player] = nil
 		suitBackup[player] = nil
 		task.spawn(setupCharacter, player, char)
+		task.delay(1, function()
+			local d = DataManager.Get(player)
+			if d then Progression.ApplyTitle(player, d) end
+		end)
 	end)
 	if player.Character then
 		task.spawn(setupCharacter, player, player.Character)
 	end
 	local data = DataManager.Load(player)
 	if not data then return end
+	Progression.Ensure(data)
+	Progression.RefreshMissions(data)
+	Progression.ApplyTitle(player, data)
 	pushState(player)
 	refreshGear(player)
 	if not DataManager.SavingEnabled(player) then
@@ -1718,6 +1804,12 @@ FinishJump.OnServerInvoke = function(player, payload)
 		data.Coins += tutorialReward
 	end
 	data.TotalJumps += 1
+	-- misje, osiągnięcia i XP – tylko z danych zweryfikowanych przez serwer
+	local prog = Progression.OnJump(player, data, {
+		hillId = s.hillId, distance = res.Distance, landing = landing, takeoffQ = jump.takeoffQ,
+		points = res.Total, style = res.StylePoints, K = hill.K, HS = hill.HS, tour = s.tour,
+	})
+	prog.info = Progression.State(data)
 	DataManager.MarkDirty(player)
 	pushState(player)
 
@@ -1737,6 +1829,7 @@ FinishJump.OnServerInvoke = function(player, payload)
 	res.HillId = s.hillId
 	res.Easy = s.easy
 	res.TutorialReward = tutorialReward
+	res.Progress = prog
 	return { ok = true, result = res }
 end
 
@@ -2094,6 +2187,9 @@ Tournaments.Init({
 	TourUpdate = TourUpdate,
 	pushState = pushState,
 	notify = notify,
+	OnTourResult = function(player, data)
+		Progression.OnTour(player, data)
+	end,
 	notifyAll = notifyAll,
 	BuildArena = function(venue)
 		WorldBuilder.BuildArena(venue, world)
@@ -2191,6 +2287,10 @@ local function defaultProfile()
 		Starts = 0,
 		TourWins = 0,
 		TutorialDone = false,
+		-- etap 3 (misje / osiągnięcia / poziom) – uzupełniane przez Progression.Ensure
+		Stats = {},
+		Achievements = {},
+		Missions = { Day = 0, List = {} },
 	}
 end
 
@@ -2650,7 +2750,323 @@ end
 
 return Monetization
 ]]></ProtectedString></Properties></Item>
-<Item class="ModuleScript" referent="RBX00000009"><Properties><string name="Name">Tournaments</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ModuleScript" referent="RBX00000009"><Properties><string name="Name">Progression</string><ProtectedString name="Source"><![CDATA[--[[
+	Progression (ModuleScript) – ServerScriptService > SkiServer > Progression
+	Misje dzienne, osiągnięcia i poziom gracza. Wszystko liczone na serwerze z danych sesji skoku
+	(FinishJump) i wyników turniejów – klient tylko wyświetla.
+]]
+
+local Players = game:GetService("Players")
+local BadgeService = game:GetService("BadgeService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("SkiShared"):WaitForChild("Config"))
+
+local Progression = {}
+local deps -- { notify = fn, onLevel = fn(player, level, title) }
+
+local STAT_KEYS = { "Jumps", "Telemarks", "BeyondK", "BestDist", "Perfect", "MaxPoints", "MaxStyle", "HSJumps", "FallStreak" }
+local PERFECT_Q = 0.95
+
+local function today()
+	return math.floor(os.time() / 86400) -- dzień UTC
+end
+
+---------------------------------------------------------------------
+-- POZIOM
+---------------------------------------------------------------------
+-- zwraca poziom, XP w obecnym poziomie i XP potrzebne do następnego
+function Progression.LevelInfo(totalXP)
+	local L = Config.Level
+	local level, rest = 1, totalXP or 0
+	while level < L.Max and rest >= L.Need(level) do
+		rest -= L.Need(level)
+		level += 1
+	end
+	return level, rest, level < L.Max and L.Need(level) or 0
+end
+
+---------------------------------------------------------------------
+-- MIGRACJA / UZUPEŁNIANIE PÓL
+---------------------------------------------------------------------
+function Progression.Ensure(data)
+	data.Stats = type(data.Stats) == "table" and data.Stats or {}
+	for _, k in ipairs(STAT_KEYS) do
+		if type(data.Stats[k]) ~= "number" then
+			data.Stats[k] = 0
+		end
+	end
+	data.Achievements = type(data.Achievements) == "table" and data.Achievements or {}
+	if type(data.XP) ~= "number" then
+		-- stare zapisy: XP za już oddane skoki, bez nagród za „zaległe” awanse
+		data.XP = (data.TotalJumps or 0) * 15
+		data.Stats.Jumps = math.max(data.Stats.Jumps, data.TotalJumps or 0)
+		data.LevelRewarded = Progression.LevelInfo(data.XP)
+	end
+	if type(data.LevelRewarded) ~= "number" then
+		data.LevelRewarded = Progression.LevelInfo(data.XP)
+	end
+	if type(data.Missions) ~= "table" then
+		data.Missions = { Day = 0, List = {} }
+	end
+end
+
+---------------------------------------------------------------------
+-- MISJE
+---------------------------------------------------------------------
+local MISSION_BY_ID = {}
+for _, m in ipairs(Config.Missions) do
+	MISSION_BY_ID[m.Id] = m
+end
+
+local function rollMissions(data)
+	local rng = Random.new()
+	local pool = table.clone(Config.Missions)
+	local list = {}
+	-- skocznie, które gracz ma (do misji „na skoczni X”)
+	local owned = {}
+	for _, h in ipairs(Config.Hills) do
+		if data.Hills[h.Id] then
+			table.insert(owned, h)
+		end
+	end
+	while #list < Config.MissionsPerDay and #pool > 0 do
+		local m = table.remove(pool, rng:NextInteger(1, #pool))
+		local goal = rng:NextInteger(m.Goal[1], m.Goal[2])
+		local entry = { Id = m.Id, Goal = goal, Progress = 0, Done = false, Reward = m.Reward }
+		if m.Id == "jumpsHill" then
+			local h = owned[rng:NextInteger(1, math.max(#owned, 1))]
+			if not h then continue end
+			entry.Hill = h.Id
+			entry.Text = string.format(m.Text, goal, "skoczni K-" .. h.K)
+		else
+			entry.Text = string.format(m.Text, goal)
+		end
+		table.insert(list, entry)
+	end
+	data.Missions = { Day = today(), List = list }
+end
+
+-- nowe misje o północy UTC
+function Progression.RefreshMissions(data)
+	Progression.Ensure(data)
+	if data.Missions.Day ~= today() then
+		rollMissions(data)
+		return true
+	end
+	return false
+end
+
+local function bumpMission(player, data, id, amount, hillId, out)
+	for _, e in ipairs(data.Missions.List) do
+		if e.Id == id and not e.Done and (not e.Hill or e.Hill == hillId) then
+			e.Progress = math.min(e.Goal, e.Progress + (amount or 1))
+			if e.Progress >= e.Goal then
+				e.Done = true
+				data.Coins += e.Reward
+				table.insert(out.missions, { Text = e.Text, Reward = e.Reward })
+				if deps and deps.notify then
+					deps.notify(player, "🎯 Misja wykonana: " .. e.Text .. "  +" .. e.Reward .. " 💰", "good")
+				end
+			end
+		end
+	end
+end
+
+local function setMission(data, id, value)
+	for _, e in ipairs(data.Missions.List) do
+		if e.Id == id and not e.Done then
+			e.Progress = math.min(e.Goal, value)
+		end
+	end
+end
+
+---------------------------------------------------------------------
+-- OSIĄGNIĘCIA
+---------------------------------------------------------------------
+local function statValue(data, key)
+	if key == "Starts" or key == "Podiums" or key == "Wins" or key == "DailyStreak" then
+		return data[key] or 0
+	elseif key == "Level" then
+		return (Progression.LevelInfo(data.XP))
+	elseif key == "HillsOwned" then
+		local n = 0
+		for _, h in ipairs(Config.Hills) do
+			if data.Hills[h.Id] then n += 1 end
+		end
+		return n
+	elseif key:sub(1, 2) == "K_" then
+		return data.Stats[key] or 0
+	end
+	return data.Stats[key] or 0
+end
+
+local function awardBadge(player, badgeId)
+	if not badgeId or badgeId == 0 then return end
+	task.spawn(function()
+		pcall(function()
+			if not BadgeService:UserHasBadgeAsync(player.UserId, badgeId) then
+				BadgeService:AwardBadge(player.UserId, badgeId)
+			end
+		end)
+	end)
+end
+
+-- sprawdza wszystkie osiągnięcia (wywoływane po skoku, turnieju, nagrodzie dziennej, zakupie skoczni)
+function Progression.Check(player, data, out)
+	Progression.Ensure(data)
+	out = out or { achievements = {}, missions = {} }
+	for _, a in ipairs(Config.Achievements) do
+		if not data.Achievements[a.Id] and statValue(data, a.Stat) >= a.Need then
+			data.Achievements[a.Id] = true
+			data.Coins += a.Reward
+			table.insert(out.achievements, { Icon = a.Icon, Name = a.Name, Reward = a.Reward })
+			awardBadge(player, a.BadgeId)
+			if deps and deps.notify then
+				deps.notify(player, string.format("%s Osiągnięcie: %s  +%d 💰", a.Icon, a.Name, a.Reward), "good")
+			end
+		end
+	end
+	return out
+end
+
+---------------------------------------------------------------------
+-- XP i AWANSE
+---------------------------------------------------------------------
+local function addXP(player, data, xp, out)
+	local before = Progression.LevelInfo(data.XP)
+	data.XP += xp
+	local after = Progression.LevelInfo(data.XP)
+	out.xp = xp
+	if after > before then
+		-- nagroda za każdy nowy poziom (tylko raz – LevelRewarded)
+		for lvl = math.max(before + 1, data.LevelRewarded + 1), after do
+			local r = Config.Level.Reward(lvl)
+			data.Coins += r
+			out.levelReward = (out.levelReward or 0) + r
+		end
+		data.LevelRewarded = math.max(data.LevelRewarded, after)
+		out.levelUp = after
+		out.title = Config.TitleFor(after)
+		if deps and deps.onLevel then
+			deps.onLevel(player, after, out.title)
+		end
+	end
+end
+
+---------------------------------------------------------------------
+-- PO SKOKU (wywołuje FinishJump z danymi zweryfikowanymi przez serwer)
+-- j = { hillId, distance, landing, takeoffQ, points, style, K, HS, tour }
+---------------------------------------------------------------------
+function Progression.OnJump(player, data, j)
+	Progression.Ensure(data)
+	Progression.RefreshMissions(data)
+	local out = { achievements = {}, missions = {} }
+	local st = data.Stats
+	local stood = j.landing ~= "fall"
+	local beyondK = stood and j.distance >= j.K
+	st.Jumps += 1
+	if j.landing == "telemark" then st.Telemarks += 1 end
+	if beyondK then
+		st.BeyondK += 1
+		if j.hillId ~= "ARENA" then
+			st["K_" .. j.hillId] = (st["K_" .. j.hillId] or 0) + 1
+		end
+	end
+	if stood then
+		st.BestDist = math.max(st.BestDist, j.distance)
+		if j.distance >= j.HS then st.HSJumps += 1 end
+		st.FallStreak += 1 -- seria skoków bez upadku
+	else
+		st.FallStreak = 0
+	end
+	if (j.takeoffQ or 0) >= PERFECT_Q then st.Perfect += 1 end
+	st.MaxPoints = math.max(st.MaxPoints, j.points or 0)
+	st.MaxStyle = math.max(st.MaxStyle, j.style or 0)
+
+	-- misje
+	bumpMission(player, data, "jumps", 1, nil, out)
+	bumpMission(player, data, "jumpsHill", 1, j.hillId, out)
+	if j.landing == "telemark" then bumpMission(player, data, "telemark", 1, nil, out) end
+	if beyondK then bumpMission(player, data, "beyondK", 1, nil, out) end
+	if (j.takeoffQ or 0) >= PERFECT_Q then bumpMission(player, data, "perfect", 1, nil, out) end
+	setMission(data, "streak", st.FallStreak)
+	bumpMission(player, data, "streak", 0, nil, out)
+
+	-- XP
+	local L = Config.Level
+	local xp = stood and (L.Base + math.floor((j.points or 0) / L.PointsDiv)) or L.Fall
+	if j.landing == "telemark" then xp += L.Telemark end
+	if beyondK then xp += L.BeyondK end
+	addXP(player, data, xp, out)
+
+	Progression.Check(player, data, out)
+	return out
+end
+
+-- start w konkursie PŚ (wynik konkursu liczony w Tournaments)
+function Progression.OnTour(player, data)
+	Progression.Ensure(data)
+	Progression.RefreshMissions(data)
+	local out = { achievements = {}, missions = {} }
+	bumpMission(player, data, "tour", 1, nil, out)
+	Progression.Check(player, data, out)
+	return out
+end
+
+---------------------------------------------------------------------
+-- STAN DLA KLIENTA
+---------------------------------------------------------------------
+function Progression.State(data)
+	Progression.Ensure(data)
+	local level, cur, need = Progression.LevelInfo(data.XP)
+	local missions = {}
+	for _, e in ipairs(data.Missions.List) do
+		table.insert(missions, { Text = e.Text, Progress = e.Progress, Goal = e.Goal, Reward = e.Reward, Done = e.Done })
+	end
+	return {
+		Level = level, XP = cur, XPNeed = need, Title = Config.TitleFor(level),
+		Missions = missions, Achievements = data.Achievements,
+	}
+end
+
+---------------------------------------------------------------------
+-- TYTUŁ NAD GŁOWĄ
+---------------------------------------------------------------------
+function Progression.ApplyTitle(player, data)
+	local char = player.Character
+	local head = char and char:FindFirstChild("Head")
+	if not head then return end
+	local level = Progression.LevelInfo(data.XP or 0)
+	local bb = head:FindFirstChild("TytulGracza")
+	if not bb then
+		bb = Instance.new("BillboardGui")
+		bb.Name = "TytulGracza"
+		bb.Size = UDim2.fromOffset(220, 34)
+		bb.StudsOffset = Vector3.new(0, 3.2, 0)
+		bb.MaxDistance = 90
+		bb.LightInfluence = 0
+		local l = Instance.new("TextLabel")
+		l.Name = "Tekst"
+		l.Size = UDim2.fromScale(1, 1)
+		l.BackgroundTransparency = 1
+		l.Font = Enum.Font.GothamBlack
+		l.TextScaled = true
+		l.TextColor3 = Color3.fromRGB(255, 220, 90)
+		l.TextStrokeTransparency = 0.3
+		l.Parent = bb
+		bb.Parent = head
+	end
+	bb.Tekst.Text = string.format("⭐%d %s", level, Config.TitleFor(level))
+end
+
+function Progression.Init(d)
+	deps = d
+end
+
+return Progression
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX0000000A"><Properties><string name="Name">Tournaments</string><ProtectedString name="Source"><![CDATA[--[[
 	Tournaments (ModuleScript)  –  ServerScriptService > SkiServer > Tournaments
 	Turnieje Pucharu Świata między graczami, o stałych godzinach:
 	  co 20 minut (o :00, :20, :40 czasu UTC – jednocześnie na wszystkich serwerach)
@@ -2827,6 +3243,7 @@ local function onCeremony()
 			data.Starts = (data.Starts or 0) + 1
 			if place <= 3 then data.Podiums = (data.Podiums or 0) + 1 end
 			if place == 1 then data.Wins = (data.Wins or 0) + 1 end
+			if deps.OnTourResult then deps.OnTourResult(player, data) end
 			deps.DataManager.MarkDirty(player)
 			deps.pushState(player)
 			deps.SubmitWC(player, data.WCPoints)
@@ -2981,7 +3398,7 @@ end
 
 return Tournaments
 ]]></ProtectedString></Properties></Item>
-<Item class="ModuleScript" referent="RBX0000000A"><Properties><string name="Name">WorldBuilder</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ModuleScript" referent="RBX0000000B"><Properties><string name="Name">WorldBuilder</string><ProtectedString name="Source"><![CDATA[--[[
 	WorldBuilder (ModuleScript)  –  ServerScriptService > SkiServer > WorldBuilder
 	Buduje cały świat z kodu: 4 skocznie (rozbieg, próg, zeskok, linie odległości,
 	punkt K i HS, wieżę sędziowską, bandy, drzewa), teren, lobby, tablice rekordów
@@ -4419,7 +4836,7 @@ return WorldBuilder
 ]]></ProtectedString></Properties></Item>
 </Item>
 </Item>
-<Item class="StarterPlayer" referent="RBX00000018"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000017"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000012"><Properties><string name="Name">SkiClient</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="StarterPlayer" referent="RBX00000019"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000018"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000013"><Properties><string name="Name">SkiClient</string><ProtectedString name="Source"><![CDATA[--[[
 	SkiClient (LocalScript)  –  StarterPlayer > StarterPlayerScripts > SkiClient
 	Start klienta: interfejs, kontroler skoku, synchronizacja stanu, padający śnieg.
 	Moduły-dzieci: UI, JumpController.
@@ -4680,7 +5097,7 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 	end
 end)
-]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX0000000C"><Properties><string name="Name">Commentator</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX0000000D"><Properties><string name="Name">Commentator</string><ProtectedString name="Source"><![CDATA[--[[
 	Commentator (ModuleScript)  –  StarterPlayerScripts > SkiClient > Commentator
 	Komentator na żywo: krótkie komentarze napisami (z efektem pisania) do każdego
 	etapu skoku. Jeśli w Config.Commentator.Sounds wpiszesz ID nagrań, komentator
@@ -4886,7 +5303,7 @@ end
 
 return Commentator
 ]]></ProtectedString></Properties></Item>
-<Item class="ModuleScript" referent="RBX0000000D"><Properties><string name="Name">JumpController</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ModuleScript" referent="RBX0000000E"><Properties><string name="Name">JumpController</string><ProtectedString name="Source"><![CDATA[--[[
 	JumpController (ModuleScript)  –  StarterPlayerScripts > SkiClient > JumpController
 	Przebieg skoku po stronie gracza: belka startowa -> rozbieg -> wybicie -> lot
 	-> lądowanie -> wybieg (albo upadek). Symulacja w stałych krokach 1/120 s,
@@ -6709,7 +7126,7 @@ end
 
 return JC
 ]]></ProtectedString></Properties></Item>
-<Item class="ModuleScript" referent="RBX0000000E"><Properties><string name="Name">Poses</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ModuleScript" referent="RBX0000000F"><Properties><string name="Name">Poses</string><ProtectedString name="Source"><![CDATA[--[[
 	Poses (ModuleScript)  –  StarterPlayerScripts > SkiClient > Poses
 	Proceduralna animacja skoczka (postać R15): ustawia stawy (Motor6D.Transform)
 	w pozycje: siedzenie na belce, pozycja najazdowa, wybicie, sylwetka w locie
@@ -6933,7 +7350,7 @@ end
 
 return Poses
 ]]></ProtectedString></Properties></Item>
-<Item class="ModuleScript" referent="RBX0000000F"><Properties><string name="Name">Replay</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ModuleScript" referent="RBX00000010"><Properties><string name="Name">Replay</string><ProtectedString name="Source"><![CDATA[--[[
 	Replay (ModuleScript)  –  StarterPlayerScripts > SkiClient > Replay
 	Filmowa powtórka po skoku: nagrywa ruch skoczka, a potem odtwarza go na kopii
 	postaci w 3 ujęciach (wybicie w zwolnionym tempie, lot, lądowanie).
@@ -7131,7 +7548,7 @@ end
 
 return Replay
 ]]></ProtectedString></Properties></Item>
-<Item class="ModuleScript" referent="RBX00000010"><Properties><string name="Name">Sfx</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ModuleScript" referent="RBX00000011"><Properties><string name="Name">Sfx</string><ProtectedString name="Source"><![CDATA[--[[
 	Sfx (ModuleScript) – StarterPlayerScripts > SkiClient > Sfx
 	Dźwięki gry po stronie klienta. Numery audio są w Config.Sounds:
 	Id = 0 oznacza „wyłączone” – wtedy grany jest wbudowany dźwięk Robloxa (Fallback), jeśli jest.
@@ -7238,7 +7655,7 @@ end
 
 return Sfx
 ]]></ProtectedString></Properties></Item>
-<Item class="ModuleScript" referent="RBX00000011"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ModuleScript" referent="RBX00000012"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[--[[
 	UI (ModuleScript)  –  StarterPlayerScripts > SkiClient > UI
 	Cały interfejs gry tworzony z kodu: monety, nagroda dzienna, wybór skoczni,
 	sklep ze sprzętem, sklep Robux, pomoc, HUD skoku, tablica wyników, powiadomienia.
@@ -7756,6 +8173,77 @@ end
 ---------------------------------------------------------------------
 -- STAN
 ---------------------------------------------------------------------
+-- poziom gracza (lewy górny róg) i okno CELE (misje + osiągnięcia)
+local function refreshGoals()
+	if not state or not state.Progress then return end
+	local pr = state.Progress
+	if refs.levelText then
+		refs.levelText.Text = string.format("⭐ %d  %s", pr.Level, pr.Title)
+		refs.levelFill.Size = UDim2.fromScale(pr.XPNeed > 0 and math.clamp(pr.XP / pr.XPNeed, 0, 1) or 1, 1)
+	end
+	if refs.goalsHeader then
+		refs.goalsHeader.Text = string.format("⭐ Poziom %d – %s", pr.Level, pr.Title)
+		refs.goalsXP.Text = pr.XPNeed > 0 and string.format("%d / %d XP do następnego poziomu", pr.XP, pr.XPNeed) or "Maksymalny poziom!"
+		refs.goalsXPFill.Size = UDim2.fromScale(pr.XPNeed > 0 and math.clamp(pr.XP / pr.XPNeed, 0, 1) or 1, 1)
+	end
+	if refs.missionList then
+		for _, ch in ipairs(refs.missionList:GetChildren()) do
+			if ch:IsA("Frame") then ch:Destroy() end
+		end
+		for i, m in ipairs(pr.Missions or {}) do
+			local row = new("Frame", {
+				Parent = refs.missionList, Size = UDim2.new(1, 0, 0, 58), BackgroundColor3 = C.panel, LayoutOrder = i, ZIndex = 5,
+			}, { corner(10) })
+			label({
+				Parent = row, Size = UDim2.new(1, -150, 0, 28), Position = UDim2.fromOffset(12, 4), ZIndex = 6,
+				Text = (m.Done and "✅ " or "🎯 ") .. m.Text, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = m.Done and C.green or C.text,
+			})
+			label({
+				Parent = row, Size = UDim2.fromOffset(130, 28), Position = UDim2.new(1, -140, 0, 4), ZIndex = 6,
+				Text = "+" .. fmt(m.Reward) .. " 💰", TextSize = 18, TextColor3 = C.gold, TextXAlignment = Enum.TextXAlignment.Right,
+			})
+			local bg = new("Frame", {
+				Parent = row, Size = UDim2.new(1, -24, 0, 14), Position = UDim2.fromOffset(12, 36), BackgroundColor3 = C.bg, ZIndex = 6,
+			}, { corner(7) })
+			new("Frame", {
+				Parent = bg, Size = UDim2.fromScale(math.clamp(m.Progress / math.max(m.Goal, 1), 0, 1), 1),
+				BackgroundColor3 = m.Done and C.green or C.blue, ZIndex = 7,
+			}, { corner(7) })
+			label({
+				Parent = bg, Size = UDim2.fromScale(1, 1), ZIndex = 8, TextSize = 12,
+				Text = string.format("%d / %d", m.Progress, m.Goal),
+			})
+		end
+	end
+	if refs.achGrid then
+		for _, ch in ipairs(refs.achGrid:GetChildren()) do
+			if ch:IsA("Frame") then ch:Destroy() end
+		end
+		local got = 0
+		for i, a in ipairs(Config.Achievements) do
+			local has = pr.Achievements and pr.Achievements[a.Id]
+			if has then got += 1 end
+			local cell = new("Frame", {
+				Parent = refs.achGrid, BackgroundColor3 = has and Color3.fromRGB(40, 70, 50) or C.panel, LayoutOrder = i, ZIndex = 5,
+			}, { corner(10) })
+			label({
+				Parent = cell, Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 4), ZIndex = 6,
+				Text = has and a.Icon or "🔒", TextSize = 32,
+			})
+			label({
+				Parent = cell, Size = UDim2.new(1, -8, 0, 22), Position = UDim2.fromOffset(4, 46), ZIndex = 6,
+				Text = a.Name, TextSize = 16, TextColor3 = has and C.text or C.sub, TextScaled = false, TextWrapped = true,
+			})
+			label({
+				Parent = cell, Size = UDim2.new(1, -8, 0, 34), Position = UDim2.fromOffset(4, 68), ZIndex = 6,
+				Text = a.Desc .. "  +" .. fmt(a.Reward), TextSize = 12, Font = Enum.Font.Gotham, TextColor3 = C.sub, TextWrapped = true,
+			})
+		end
+		refs.achTitle.Text = string.format("🏅 Osiągnięcia: %d / %d", got, #Config.Achievements)
+	end
+end
+
 local function refreshDifficulty()
 	local b = refs.diffBtn
 	if not b or not state then return end
@@ -7774,6 +8262,7 @@ function UI.SetState(newState)
 	stateTime = os.clock()
 	refs.coins.Text = "💰 " .. fmt(state.Coins)
 	refreshDifficulty()
+	refreshGoals()
 	-- pierwsze wejście: zaproszenie do samouczka
 	if not refs.welcomeShown and (state.TotalJumps or 0) == 0 and not state.TutorialDone and modals.Welcome then
 		refs.welcomeShown = true
@@ -7993,6 +8482,7 @@ function UI.ShowResult(res, extra, onAgain)
 	for _, ch in ipairs(c:GetChildren()) do
 		if not ch:IsA("UIListLayout") then ch:Destroy() end
 	end
+	c.CanvasPosition = Vector2.zero
 	local order = 0
 	local function line(text, size, color, font, height)
 		order += 1
@@ -8027,8 +8517,39 @@ function UI.ShowResult(res, extra, onAgain)
 			coinText ..= string.format("  (x%.2g)", res.Multiplier)
 		end
 		line(coinText, 24, Color3.fromRGB(255, 220, 90))
+		-- postęp: XP, awans, misje, osiągnięcia
+		local pg = res.Progress
+		if pg then
+			local info = pg.info
+			if info then
+				line(string.format("⭐ +%d XP  •  poziom %d (%d / %d)", pg.xp or 0, info.Level, info.XP, info.XPNeed), 18, C.gold)
+			end
+			if pg.levelUp then
+				line(string.format("⭐ AWANS! Poziom %d – %s  +%s 💰", pg.levelUp, pg.title or "", fmt(pg.levelReward or 0)), 22,
+					C.gold, Enum.Font.GothamBlack)
+			end
+			-- misje i osiągnięcia zebrane w jednej linii, żeby okno się nie przepełniało
+			local done, sum = {}, 0
+			for _, m in ipairs(pg.missions or {}) do
+				table.insert(done, "🎯 " .. m.Text)
+				sum += m.Reward
+			end
+			for _, a in ipairs(pg.achievements or {}) do
+				table.insert(done, a.Icon .. " " .. a.Name)
+				sum += a.Reward
+			end
+			if #done > 0 then
+				line(table.concat(done, "  •  ") .. "   +" .. fmt(sum) .. " 💰", 17, C.green, nil, #done > 2 and 48 or 26)
+			end
+		end
 		-- monety wlatują do licznika
-		UI.FlyCoins((res.Coins or 0) + (res.RecordBonus or 0) + (res.TutorialReward or 0))
+		local extraCoins = 0
+		if res.Progress then
+			extraCoins += res.Progress.levelReward or 0
+			for _, m in ipairs(res.Progress.missions or {}) do extraCoins += m.Reward end
+			for _, a in ipairs(res.Progress.achievements or {}) do extraCoins += a.Reward end
+		end
+		UI.FlyCoins((res.Coins or 0) + (res.RecordBonus or 0) + (res.TutorialReward or 0) + extraCoins)
 		if res.TutorialReward and res.TutorialReward > 0 then
 			line("🎁 Samouczek ukończony!  +" .. fmt(res.TutorialReward) .. " 💰", 24, Color3.fromRGB(90, 230, 120), Enum.Font.GothamBlack)
 		end
@@ -8448,9 +8969,23 @@ local function buildMenus()
 		end
 	end)
 
+	-- poziom gracza
+	local lvl = new("Frame", {
+		Parent = menus, Size = UDim2.fromOffset(250, 52), Position = UDim2.fromOffset(16, 270),
+		BackgroundColor3 = C.bg, BackgroundTransparency = 0.15,
+	}, { corner(12), stroke() })
+	refs.levelText = label({
+		Parent = lvl, Size = UDim2.new(1, -16, 0, 28), Position = UDim2.fromOffset(8, 2), Text = "⭐ 1  Junior",
+		TextSize = 20, Font = Enum.Font.GothamBlack, TextColor3 = C.gold, TextXAlignment = Enum.TextXAlignment.Left,
+	})
+	local lvlBg = new("Frame", {
+		Parent = lvl, Size = UDim2.new(1, -16, 0, 12), Position = UDim2.fromOffset(8, 32), BackgroundColor3 = C.panel,
+	}, { corner(6) })
+	refs.levelFill = new("Frame", { Parent = lvlBg, Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold }, { corner(6) })
+
 	-- przyciski główne
 	local col = new("Frame", {
-		Parent = menus, Size = UDim2.fromOffset(210, 502), Position = UDim2.new(1, -226, 0.5, -251), BackgroundTransparency = 1,
+		Parent = menus, Size = UDim2.fromOffset(210, 568), Position = UDim2.new(1, -226, 0.5, -284), BackgroundTransparency = 1,
 	}, { new("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }) })
 	button("⛷ SKACZ", C.accent, { Parent = col, Size = UDim2.new(1, 0, 0, 70), TextSize = 30, LayoutOrder = 0 }, function()
 		openModal("Hills")
@@ -8472,6 +9007,9 @@ local function buildMenus()
 	end)
 	button("❓ JAK GRAĆ", C.panel2, { Parent = col, Size = UDim2.new(1, 0, 0, 44), TextSize = 18, LayoutOrder = 6 }, function()
 		openModal("Help")
+	end)
+	button("🎯 CELE", Color3.fromRGB(230, 110, 30), { Parent = col, Size = UDim2.new(1, 0, 0, 54), TextSize = 22, LayoutOrder = 8 }, function()
+		openModal("Goals")
 	end)
 	-- tryb Łatwy / Normalny (zapisywany na serwerze w Settings)
 	refs.diffBtn = button("🟢 TRYB: ŁATWY", Color3.fromRGB(40, 150, 80), {
@@ -8587,6 +9125,38 @@ local function buildMenus()
 	end)
 	showCard(1)
 
+	-- CELE: poziom, misje dzienne, osiągnięcia
+	local _, gc = makeModal("Goals", 820, 560, "Cele")
+	local gscroll = new("ScrollingFrame", {
+		Parent = gc, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ScrollBarThickness = 8,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 5, BorderSizePixel = 0,
+	}, { new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	refs.goalsHeader = label({
+		Parent = gscroll, Size = UDim2.new(1, -12, 0, 32), Text = "⭐ Poziom 1", TextSize = 24, Font = Enum.Font.GothamBlack,
+		TextColor3 = C.gold, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 1, ZIndex = 5,
+	})
+	local gxp = new("Frame", {
+		Parent = gscroll, Size = UDim2.new(1, -12, 0, 22), BackgroundColor3 = C.panel, LayoutOrder = 2, ZIndex = 5,
+	}, { corner(11) })
+	refs.goalsXPFill = new("Frame", { Parent = gxp, Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, ZIndex = 6 }, { corner(11) })
+	refs.goalsXP = label({ Parent = gxp, Size = UDim2.fromScale(1, 1), Text = "", TextSize = 16, ZIndex = 7 })
+	label({
+		Parent = gscroll, Size = UDim2.new(1, -12, 0, 30), Text = "🎯 Misje dzienne (nowe codziennie)", TextSize = 22,
+		Font = Enum.Font.GothamBlack, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 3, ZIndex = 5,
+	})
+	refs.missionList = new("Frame", {
+		Parent = gscroll, Size = UDim2.new(1, -12, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
+		LayoutOrder = 4, ZIndex = 5,
+	}, { new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	refs.achTitle = label({
+		Parent = gscroll, Size = UDim2.new(1, -12, 0, 30), Text = "🏅 Osiągnięcia", TextSize = 22,
+		Font = Enum.Font.GothamBlack, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 5, ZIndex = 5,
+	})
+	refs.achGrid = new("Frame", {
+		Parent = gscroll, Size = UDim2.new(1, -12, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
+		LayoutOrder = 6, ZIndex = 5,
+	}, { new("UIGridLayout", { CellSize = UDim2.fromOffset(180, 106), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
+
 	-- powitanie nowego gracza: zaproszenie do samouczka
 	local _, wc = makeModal("Welcome", 600, 400, "Witaj na skoczni!")
 	label({ Parent = wc, Size = UDim2.new(1, 0, 0, 96), Text = "⛷", TextSize = 80, ZIndex = 5 })
@@ -8610,7 +9180,12 @@ local function buildMenus()
 	end)
 
 	-- wyniki
-	local _, resC = makeModal("Result", 640, 500, "Wynik skoku")
+	local _, resBox = makeModal("Result", 660, 540, "Wynik skoku")
+	-- przewijane, żeby przy wielu nagrodach przyciski nie wypadały poza okno
+	local resC = new("ScrollingFrame", {
+		Parent = resBox, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ScrollBarThickness = 6,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 5, BorderSizePixel = 0,
+	})
 	refs.resultContent = resC
 	new("UIListLayout", { Parent = resC, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center })
 	-- okno wyników jest poza "menus", więc widać je od razu po skoku
