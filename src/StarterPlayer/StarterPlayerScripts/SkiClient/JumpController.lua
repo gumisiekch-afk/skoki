@@ -21,6 +21,7 @@ local Commentator = require(script.Parent:WaitForChild("Commentator"))
 local Replay = require(script.Parent:WaitForChild("Replay"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local Poses = require(script.Parent:WaitForChild("Poses"))
+local Skala = require(script.Parent:WaitForChild("Skala"))
 local SkiState = ReplicatedStorage:WaitForChild("SkiState")
 
 local player = Players.LocalPlayer
@@ -719,11 +720,21 @@ end
 ---------------------------------------------------------------------
 -- ZAKOŃCZENIE / PRZERWANIE
 ---------------------------------------------------------------------
+-- duży przycisk SKOK na dotyk (prawy dolny róg, pod kciukiem) – zamiast małego przycisku ContextAction
+local touchSkok
+local function destroyTouchSkok()
+	if touchSkok then
+		touchSkok:Destroy()
+		touchSkok = nil
+	end
+end
+
 local function restoreCharacter(jr, teleport)
 	if jr.conn then jr.conn:Disconnect() end
 	if jr.diedConn then jr.diedConn:Disconnect() end
 	ContextActionService:UnbindAction("SkiAction")
 	ContextActionService:UnbindAction("SkiCamera")
+	destroyTouchSkok()
 	if jr.poseConn then jr.poseConn:Disconnect() end
 	if jr.motors then Poses.Reset(jr.motors) end
 	if jr.resumeAnim then jr.resumeAnim() end
@@ -789,6 +800,7 @@ local function finish(jr)
 	if jr.conn then jr.conn:Disconnect() end
 	ContextActionService:UnbindAction("SkiAction")
 	ContextActionService:UnbindAction("SkiCamera")
+	destroyTouchSkok()
 	-- filmowa powtórka (postać stoi w miejscu w czasie odtwarzania)
 	cleanupCutscene(jr)
 	if jr.signalGui then jr.signalGui.gui.Enabled = false end
@@ -911,6 +923,47 @@ local function handlePress()
 			jr.prepT = jr.t
 		end
 	end
+end
+
+-- tworzony przy starcie skoku (obsługa: handlePress)
+local function makeTouchSkok()
+	destroyTouchSkok()
+	if not UserInputService.TouchEnabled then return end
+	local sg = Instance.new("ScreenGui")
+	sg.Name = "PrzyciskSkok"
+	sg.ResetOnSpawn = false
+	sg.IgnoreGuiInset = true
+	sg.DisplayOrder = 15
+	local size = math.floor(150 * math.clamp(Skala.Compute(), 0.85, 1.15))
+	local b = Instance.new("TextButton")
+	b.AnchorPoint = Vector2.new(1, 1)
+	b.Position = UDim2.new(1, -28, 1, -28)
+	b.Size = UDim2.fromOffset(size, size)
+	b.BackgroundColor3 = Color3.fromRGB(225, 45, 60)
+	b.BackgroundTransparency = 0.1
+	b.AutoButtonColor = true
+	b.Font = Enum.Font.GothamBlack
+	b.Text = "SKOK"
+	b.TextSize = math.floor(size * 0.24)
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Parent = sg
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(1, 0)
+	c.Parent = b
+	local st = Instance.new("UIStroke")
+	st.Thickness = 4
+	st.Color = Color3.new(1, 1, 1)
+	st.Transparency = 0.3
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = b
+	-- reakcja już przy dotknięciu (nie przy puszczeniu) – ważne przy wybiciu
+	b.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			if J then handlePress() end
+		end
+	end)
+	sg.Parent = player:WaitForChild("PlayerGui")
+	touchSkok = sg
 end
 
 local function onAction(_, inputState)
@@ -1818,10 +1871,10 @@ function JC.Start(hillId, mode)
 	setSignal(jr, "red")
 	UI.JumpHud.Message("🔴 Czekaj na zielone światło...", Color3.new(1, 1, 1), 3)
 
-	ContextActionService:BindActionAtPriority("SkiAction", onAction, true, 3000,
+	-- na dotyku własny duży przycisk (makeTouchSkok), więc bez małego przycisku ContextAction
+	ContextActionService:BindActionAtPriority("SkiAction", onAction, false, 3000,
 		Enum.KeyCode.Space, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonR2)
-	ContextActionService:SetTitle("SkiAction", "SKOK")
-	ContextActionService:SetPosition("SkiAction", UDim2.new(1, -170, 1, -170))
+	makeTouchSkok()
 	ContextActionService:BindActionAtPriority("SkiCamera", function(_, state)
 		if state == Enum.UserInputState.Begin then
 			JC.CycleCamera()
@@ -1829,7 +1882,7 @@ function JC.Start(hillId, mode)
 		return Enum.ContextActionResult.Sink
 	end, true, 3000, Enum.KeyCode.C, Enum.KeyCode.ButtonY)
 	ContextActionService:SetTitle("SkiCamera", "KAMERA")
-	ContextActionService:SetPosition("SkiCamera", UDim2.new(1, -260, 1, -120))
+	ContextActionService:SetPosition("SkiCamera", UDim2.new(1, -290, 1, -110))
 
 	local w = Config.WeathersById[res.weather or ""]
 	local windTxt = math.abs(res.wind) < 0.05 and "brak wiatru"
