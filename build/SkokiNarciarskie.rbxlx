@@ -166,7 +166,9 @@ Config.Hills = {
 		Alpha = 35, E1 = 29.3, R1 = 85, Gamma = 10.5, T = 6.0,
 		S = 2.4, Beta = 35, Beta0 = 8, XP = 0.45, XL = 1.05, XU = 1.55,
 		MeterValue = 2.0, BasePoints = 60, WindFactor = 8.0, GateFactor = 4.5,
-		Price = 1500, CoinMult = 1.35, WindMin = -1.3, WindMax = 2.0,
+		Price = 2500, CoinMult = 1.35, WindMin = -1.3, WindMax = 2.0,
+		-- albo za darmo: BeyondK ustanych skoków za punktem K na skoczni Hill (etap 4 – szybsza progresja)
+		Challenge = { Hill = "K60", BeyondK = 3 },
 	},
 	{
 		Id = "K125", Order = 3, Name = "Skocznia Duża",
@@ -174,7 +176,8 @@ Config.Hills = {
 		Alpha = 35, E1 = 38.0, R1 = 100, Gamma = 11.0, T = 6.5,
 		S = 3.0, Beta = 35, Beta0 = 8, XP = 0.45, XL = 1.05, XU = 1.55,
 		MeterValue = 1.8, BasePoints = 60, WindFactor = 9.0, GateFactor = 6.0,
-		Price = 6000, CoinMult = 1.8, WindMin = -1.5, WindMax = 2.2,
+		Price = 9000, CoinMult = 1.8, WindMin = -1.5, WindMax = 2.2,
+		Challenge = { Hill = "K95", BeyondK = 5 },
 	},
 	{
 		Id = "K200", Order = 4, Name = "Skocznia Mamucia",
@@ -182,7 +185,8 @@ Config.Hills = {
 		Alpha = 37, E1 = 55.1, R1 = 120, Gamma = 11.0, T = 7.0,
 		S = 4.0, Beta = 34, Beta0 = 8, XP = 0.45, XL = 1.10, XU = 1.60,
 		MeterValue = 1.2, BasePoints = 120, WindFactor = 12.0, GateFactor = 8.0,
-		Price = 20000, CoinMult = 2.0, WindMin = -1.8, WindMax = 2.5,
+		Price = 25000, CoinMult = 2.0, WindMin = -1.8, WindMax = 2.5,
+		Challenge = { Hill = "K125", BeyondK = 8 },
 	},
 }
 
@@ -1182,6 +1186,14 @@ local function updateLeaderstats(player, data)
 	ls.Rekord.Value = best
 end
 
+-- wyzwanie odblokowania skoczni: ustane skoki za K na poprzedniej skoczni (liczone przez Progression)
+local function challengeProgress(data, hill)
+	local c = hill.Challenge
+	if not c then return nil end
+	local have = (data.Stats and data.Stats["K_" .. c.Hill]) or 0
+	return math.min(have, c.BeyondK), c.BeyondK
+end
+
 -- tryb Łatwy: wybór gracza ("easy"/"normal") albo automatycznie przez pierwsze skoki
 local function isEasy(data)
 	local d = data.Settings and data.Settings.Difficulty
@@ -1212,6 +1224,14 @@ local function buildState(player)
 		Skills = data.Skills,
 		Settings = data.Settings,
 		EasyActive = isEasy(data),
+		Challenges = (function()
+			local t = {}
+			for _, h in ipairs(Config.Hills) do
+				local have, need = challengeProgress(data, h)
+				if have then t[h.Id] = { Have = have, Need = need, Hill = h.Challenge.Hill } end
+			end
+			return t
+		end)(),
 		Progress = Progression.State(data),
 		Difficulty = (data.Settings and data.Settings.Difficulty) or "auto",
 		TutorialDone = data.TutorialDone == true,
@@ -1809,6 +1829,16 @@ FinishJump.OnServerInvoke = function(player, payload)
 		hillId = s.hillId, distance = res.Distance, landing = landing, takeoffQ = jump.takeoffQ,
 		points = res.Total, style = res.StylePoints, K = hill.K, HS = hill.HS, tour = s.tour,
 	})
+	-- wyzwania: odblokowanie skoczni za darmo
+	for _, h in ipairs(Config.Hills) do
+		local have, need = challengeProgress(data, h)
+		if have and not data.Hills[h.Id] and have >= need and data.Hills[h.Challenge.Hill] then
+			data.Hills[h.Id] = true
+			prog.unlocked = prog.unlocked or {}
+			table.insert(prog.unlocked, h.Name .. " K-" .. h.K)
+			notify(player, "🔓 Wyzwanie wykonane! Odblokowano: " .. h.Name .. " K-" .. h.K .. " 🎉", "good")
+		end
+	end
 	prog.info = Progression.State(data)
 	DataManager.MarkDirty(player)
 	pushState(player)
@@ -7919,6 +7949,19 @@ local function refreshHills()
 			end)
 		else
 			local can = state.Coins >= hill.Price
+			-- druga droga: wyzwanie na poprzedniej skoczni
+			local ch = state.Challenges and state.Challenges[hill.Id]
+			if ch then
+				local prev = Config.HillsById[ch.Hill]
+				card.Size = UDim2.new(1, -8, 0, 110)
+				label({
+					Parent = card, Position = UDim2.fromOffset(16, 76), Size = UDim2.new(1, -220, 0, 26),
+					Text = string.format("🎯 albo za darmo: %d %s za K na K-%d (%d/%d)", ch.Need,
+						(ch.Need % 10 >= 2 and ch.Need % 10 <= 4 and (ch.Need % 100 < 12 or ch.Need % 100 > 14)) and "skoki" or "skoków",
+						prev and prev.K or 0, ch.Have, ch.Need),
+					TextSize = 17, TextColor3 = C.gold, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6,
+				})
+			end
 			button("🔒 " .. fmt(hill.Price) .. " 💰", can and C.blue or C.grey, {
 				Parent = card, Size = UDim2.fromOffset(180, 56), Position = UDim2.new(1, -194, 0.5, -28), ZIndex = 6, TextSize = 20,
 			}, function()
@@ -8555,6 +8598,11 @@ function UI.ShowResult(res, extra, onAgain)
 		end
 		if res.Easy then
 			line("🟢 Tryb Łatwy – ten skok nie liczy się do rankingu", 18, C.sub)
+		end
+		if res.Progress and res.Progress.unlocked then
+			for _, name in ipairs(res.Progress.unlocked) do
+				line("🔓 Wyzwanie wykonane! Odblokowano: " .. name, 22, C.gold, Enum.Font.GothamBlack)
+			end
 		end
 		if res.NewRecord then
 			local t = "🏆 NOWY REKORD ŻYCIOWY!"

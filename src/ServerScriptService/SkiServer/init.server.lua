@@ -147,6 +147,14 @@ local function updateLeaderstats(player, data)
 	ls.Rekord.Value = best
 end
 
+-- wyzwanie odblokowania skoczni: ustane skoki za K na poprzedniej skoczni (liczone przez Progression)
+local function challengeProgress(data, hill)
+	local c = hill.Challenge
+	if not c then return nil end
+	local have = (data.Stats and data.Stats["K_" .. c.Hill]) or 0
+	return math.min(have, c.BeyondK), c.BeyondK
+end
+
 -- tryb Łatwy: wybór gracza ("easy"/"normal") albo automatycznie przez pierwsze skoki
 local function isEasy(data)
 	local d = data.Settings and data.Settings.Difficulty
@@ -177,6 +185,14 @@ local function buildState(player)
 		Skills = data.Skills,
 		Settings = data.Settings,
 		EasyActive = isEasy(data),
+		Challenges = (function()
+			local t = {}
+			for _, h in ipairs(Config.Hills) do
+				local have, need = challengeProgress(data, h)
+				if have then t[h.Id] = { Have = have, Need = need, Hill = h.Challenge.Hill } end
+			end
+			return t
+		end)(),
 		Progress = Progression.State(data),
 		Difficulty = (data.Settings and data.Settings.Difficulty) or "auto",
 		TutorialDone = data.TutorialDone == true,
@@ -774,6 +790,16 @@ FinishJump.OnServerInvoke = function(player, payload)
 		hillId = s.hillId, distance = res.Distance, landing = landing, takeoffQ = jump.takeoffQ,
 		points = res.Total, style = res.StylePoints, K = hill.K, HS = hill.HS, tour = s.tour,
 	})
+	-- wyzwania: odblokowanie skoczni za darmo
+	for _, h in ipairs(Config.Hills) do
+		local have, need = challengeProgress(data, h)
+		if have and not data.Hills[h.Id] and have >= need and data.Hills[h.Challenge.Hill] then
+			data.Hills[h.Id] = true
+			prog.unlocked = prog.unlocked or {}
+			table.insert(prog.unlocked, h.Name .. " K-" .. h.K)
+			notify(player, "🔓 Wyzwanie wykonane! Odblokowano: " .. h.Name .. " K-" .. h.K .. " 🎉", "good")
+		end
+	end
 	prog.info = Progression.State(data)
 	DataManager.MarkDirty(player)
 	pushState(player)

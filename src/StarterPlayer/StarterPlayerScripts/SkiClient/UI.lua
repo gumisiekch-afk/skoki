@@ -262,6 +262,19 @@ local function refreshHills()
 			end)
 		else
 			local can = state.Coins >= hill.Price
+			-- druga droga: wyzwanie na poprzedniej skoczni
+			local ch = state.Challenges and state.Challenges[hill.Id]
+			if ch then
+				local prev = Config.HillsById[ch.Hill]
+				card.Size = UDim2.new(1, -8, 0, 110)
+				label({
+					Parent = card, Position = UDim2.fromOffset(16, 76), Size = UDim2.new(1, -220, 0, 26),
+					Text = string.format("🎯 albo za darmo: %d %s za K na K-%d (%d/%d)", ch.Need,
+						(ch.Need % 10 >= 2 and ch.Need % 10 <= 4 and (ch.Need % 100 < 12 or ch.Need % 100 > 14)) and "skoki" or "skoków",
+						prev and prev.K or 0, ch.Have, ch.Need),
+					TextSize = 17, TextColor3 = C.gold, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6,
+				})
+			end
 			button("🔒 " .. fmt(hill.Price) .. " 💰", can and C.blue or C.grey, {
 				Parent = card, Size = UDim2.fromOffset(180, 56), Position = UDim2.new(1, -194, 0.5, -28), ZIndex = 6, TextSize = 20,
 			}, function()
@@ -898,6 +911,11 @@ function UI.ShowResult(res, extra, onAgain)
 		end
 		if res.Easy then
 			line("🟢 Tryb Łatwy – ten skok nie liczy się do rankingu", 18, C.sub)
+		end
+		if res.Progress and res.Progress.unlocked then
+			for _, name in ipairs(res.Progress.unlocked) do
+				line("🔓 Wyzwanie wykonane! Odblokowano: " .. name, 22, C.gold, Enum.Font.GothamBlack)
+			end
 		end
 		if res.NewRecord then
 			local t = "🏆 NOWY REKORD ŻYCIOWY!"
