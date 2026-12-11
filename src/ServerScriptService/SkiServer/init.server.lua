@@ -1351,7 +1351,15 @@ QuickStart.OnServerInvoke = function(player, hillId)
 	local data = DataManager.Get(player)
 	if not data then return { ok = false, msg = "Wczytywanie danych..." } end
 	if sessions[player] then return { ok = false, msg = "Już jesteś w trakcie skoku" } end
-	return QuickContest.Start(player, data, hillId)
+	-- powrót do trwającego konkursu (bez zużywania limitu)
+	if hillId == "resume" then
+		local snap = QuickContest.Snapshot(player)
+		if snap then return { ok = true, contest = snap } end
+		return { ok = false, msg = "Nie masz trwającego konkursu" }
+	end
+	local res = QuickContest.Start(player, data, hillId)
+	if res.ok then DataManager.MarkDirty(player) end
+	return res
 end
 
 Tournaments.Init({

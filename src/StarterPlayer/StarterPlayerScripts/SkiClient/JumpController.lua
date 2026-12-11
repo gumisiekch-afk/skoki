@@ -814,7 +814,8 @@ local function finish(jr)
 	local r = jr.result
 	local res = r and r.ok and r.result or nil
 	-- duch: zapamiętaj najlepszy ustany skok z tej sesji na tej skoczni
-	if res and jr.landing ~= "fall" and jr.recorder then
+	-- (bez samouczka: tam jest zwolnione tempo, a duch jedzie według zwykłego zegara)
+	if res and jr.landing ~= "fall" and jr.recorder and not jr.tutorial then
 		local key = ghostKey(jr)
 		if not ghosts[key] or res.Distance > ghosts[key].dist then
 			ghosts[key] = { frames = jr.recorder.frames, dist = res.Distance }
