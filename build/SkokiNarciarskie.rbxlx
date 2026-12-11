@@ -1,7 +1,7 @@
 <roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
-<Item class="Workspace" referent="RBX00000015"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties></Item>
-<Item class="Lighting" referent="RBX00000016"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item>
-<Item class="ReplicatedStorage" referent="RBX00000017"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000005"><Properties><string name="Name">SkiShared</string></Properties><Item class="ModuleScript" referent="RBX00000000"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="Workspace" referent="RBX00000016"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties></Item>
+<Item class="Lighting" referent="RBX00000017"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item>
+<Item class="ReplicatedStorage" referent="RBX00000018"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000005"><Properties><string name="Name">SkiShared</string></Properties><Item class="ModuleScript" referent="RBX00000000"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[--[[
 	Config (ModuleScript)  –  ReplicatedStorage > SkiShared > Config
 	Wszystkie ustawienia gry w jednym miejscu: skocznie, sprzęt, ceny, nagrody, Robux.
 	Po opublikowaniu gry wpisz swoje ID produktów i przepustek w sekcji MONETYZACJA.
@@ -1105,7 +1105,7 @@ return Venues
 ]]></ProtectedString></Properties></Item>
 </Item>
 </Item>
-<Item class="ServerScriptService" referent="RBX00000018"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0000000D"><Properties><string name="Name">SkiServer</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ServerScriptService" referent="RBX00000019"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0000000D"><Properties><string name="Name">SkiServer</string><ProtectedString name="Source"><![CDATA[--[[
 	SkiServer (Script)  –  ServerScriptService > SkiServer
 	Główny skrypt serwera: budowa świata, dane graczy, skoki (z walidacją
 	przeciw oszustom), punktacja, nagrody, sklep, nagroda dzienna, sprzęt na postaci.
@@ -5370,7 +5370,7 @@ return WorldBuilder
 ]]></ProtectedString></Properties></Item>
 </Item>
 </Item>
-<Item class="StarterPlayer" referent="RBX0000001A"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000019"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000014"><Properties><string name="Name">SkiClient</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="StarterPlayer" referent="RBX0000001B"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000001A"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000015"><Properties><string name="Name">SkiClient</string><ProtectedString name="Source"><![CDATA[--[[
 	SkiClient (LocalScript)  –  StarterPlayer > StarterPlayerScripts > SkiClient
 	Start klienta: interfejs, kontroler skoku, synchronizacja stanu, padający śnieg.
 	Moduły-dzieci: UI, JumpController.
@@ -5744,7 +5744,7 @@ local function ensureGui()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	box = Instance.new("Frame")
-	box.Size = UDim2.new(0, 460, 0, 74)
+	box.Size = UDim2.new(0, 460, 0, 84)
 	box.Position = UDim2.new(0, 20, 1, -250)
 	box.BackgroundColor3 = Color3.fromRGB(12, 18, 34)
 	box.BackgroundTransparency = 0.15
@@ -5757,17 +5757,11 @@ local function ensureGui()
 	st.Color = Color3.fromRGB(215, 35, 50)
 	st.Thickness = 2
 	st.Parent = box
-	local sc = Instance.new("UIScale")
-	sc.Parent = gui
-	local function rescale()
-		local vp = workspace.CurrentCamera.ViewportSize
-		sc.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.5, 1.25)
-	end
-	rescale()
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+	-- wspólne skalowanie (min. czytelny tekst na telefonie)
+	require(script.Parent:WaitForChild("Skala")).Attach(gui)
 
 	nameLbl = Instance.new("TextLabel")
-	nameLbl.Size = UDim2.new(1, -20, 0, 22)
+	nameLbl.Size = UDim2.new(1, -20, 0, 24)
 	nameLbl.Position = UDim2.fromOffset(12, 4)
 	nameLbl.BackgroundTransparency = 1
 	nameLbl.Font = Enum.Font.GothamBlack
@@ -5778,7 +5772,7 @@ local function ensureGui()
 	nameLbl.Parent = box
 
 	textLbl = Instance.new("TextLabel")
-	textLbl.Size = UDim2.new(1, -24, 0, 44)
+	textLbl.Size = UDim2.new(1, -24, 0, 54)
 	textLbl.Position = UDim2.fromOffset(12, 26)
 	textLbl.BackgroundTransparency = 1
 	textLbl.Font = Enum.Font.GothamBold
@@ -5870,6 +5864,7 @@ local Commentator = require(script.Parent:WaitForChild("Commentator"))
 local Replay = require(script.Parent:WaitForChild("Replay"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local Poses = require(script.Parent:WaitForChild("Poses"))
+local Skala = require(script.Parent:WaitForChild("Skala"))
 local SkiState = ReplicatedStorage:WaitForChild("SkiState")
 
 local player = Players.LocalPlayer
@@ -6568,11 +6563,21 @@ end
 ---------------------------------------------------------------------
 -- ZAKOŃCZENIE / PRZERWANIE
 ---------------------------------------------------------------------
+-- duży przycisk SKOK na dotyk (prawy dolny róg, pod kciukiem) – zamiast małego przycisku ContextAction
+local touchSkok
+local function destroyTouchSkok()
+	if touchSkok then
+		touchSkok:Destroy()
+		touchSkok = nil
+	end
+end
+
 local function restoreCharacter(jr, teleport)
 	if jr.conn then jr.conn:Disconnect() end
 	if jr.diedConn then jr.diedConn:Disconnect() end
 	ContextActionService:UnbindAction("SkiAction")
 	ContextActionService:UnbindAction("SkiCamera")
+	destroyTouchSkok()
 	if jr.poseConn then jr.poseConn:Disconnect() end
 	if jr.motors then Poses.Reset(jr.motors) end
 	if jr.resumeAnim then jr.resumeAnim() end
@@ -6638,6 +6643,7 @@ local function finish(jr)
 	if jr.conn then jr.conn:Disconnect() end
 	ContextActionService:UnbindAction("SkiAction")
 	ContextActionService:UnbindAction("SkiCamera")
+	destroyTouchSkok()
 	-- filmowa powtórka (postać stoi w miejscu w czasie odtwarzania)
 	cleanupCutscene(jr)
 	if jr.signalGui then jr.signalGui.gui.Enabled = false end
@@ -6760,6 +6766,47 @@ local function handlePress()
 			jr.prepT = jr.t
 		end
 	end
+end
+
+-- tworzony przy starcie skoku (obsługa: handlePress)
+local function makeTouchSkok()
+	destroyTouchSkok()
+	if not UserInputService.TouchEnabled then return end
+	local sg = Instance.new("ScreenGui")
+	sg.Name = "PrzyciskSkok"
+	sg.ResetOnSpawn = false
+	sg.IgnoreGuiInset = true
+	sg.DisplayOrder = 15
+	local size = math.floor(150 * math.clamp(Skala.Compute(), 0.85, 1.15))
+	local b = Instance.new("TextButton")
+	b.AnchorPoint = Vector2.new(1, 1)
+	b.Position = UDim2.new(1, -28, 1, -28)
+	b.Size = UDim2.fromOffset(size, size)
+	b.BackgroundColor3 = Color3.fromRGB(225, 45, 60)
+	b.BackgroundTransparency = 0.1
+	b.AutoButtonColor = true
+	b.Font = Enum.Font.GothamBlack
+	b.Text = "SKOK"
+	b.TextSize = math.floor(size * 0.24)
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Parent = sg
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(1, 0)
+	c.Parent = b
+	local st = Instance.new("UIStroke")
+	st.Thickness = 4
+	st.Color = Color3.new(1, 1, 1)
+	st.Transparency = 0.3
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = b
+	-- reakcja już przy dotknięciu (nie przy puszczeniu) – ważne przy wybiciu
+	b.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			if J then handlePress() end
+		end
+	end)
+	sg.Parent = player:WaitForChild("PlayerGui")
+	touchSkok = sg
 end
 
 local function onAction(_, inputState)
@@ -7667,10 +7714,10 @@ function JC.Start(hillId, mode)
 	setSignal(jr, "red")
 	UI.JumpHud.Message("🔴 Czekaj na zielone światło...", Color3.new(1, 1, 1), 3)
 
-	ContextActionService:BindActionAtPriority("SkiAction", onAction, true, 3000,
+	-- na dotyku własny duży przycisk (makeTouchSkok), więc bez małego przycisku ContextAction
+	ContextActionService:BindActionAtPriority("SkiAction", onAction, false, 3000,
 		Enum.KeyCode.Space, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonR2)
-	ContextActionService:SetTitle("SkiAction", "SKOK")
-	ContextActionService:SetPosition("SkiAction", UDim2.new(1, -170, 1, -170))
+	makeTouchSkok()
 	ContextActionService:BindActionAtPriority("SkiCamera", function(_, state)
 		if state == Enum.UserInputState.Begin then
 			JC.CycleCamera()
@@ -7678,7 +7725,7 @@ function JC.Start(hillId, mode)
 		return Enum.ContextActionResult.Sink
 	end, true, 3000, Enum.KeyCode.C, Enum.KeyCode.ButtonY)
 	ContextActionService:SetTitle("SkiCamera", "KAMERA")
-	ContextActionService:SetPosition("SkiCamera", UDim2.new(1, -260, 1, -120))
+	ContextActionService:SetPosition("SkiCamera", UDim2.new(1, -290, 1, -110))
 
 	local w = Config.WeathersById[res.weather or ""]
 	local windTxt = math.abs(res.wind) < 0.05 and "brak wiatru"
@@ -8392,7 +8439,133 @@ end
 
 return Sfx
 ]]></ProtectedString></Properties></Item>
-<Item class="ModuleScript" referent="RBX00000013"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ModuleScript" referent="RBX00000013"><Properties><string name="Name">Skala</string><ProtectedString name="Source"><![CDATA[--[[
+	Skala (ModuleScript) – StarterPlayerScripts > SkiClient > Skala
+	Wspólne skalowanie interfejsu pod telefon / tablet / PC.
+
+	Zasady (etap 7):
+	- interfejs projektowany pod 1280×720; skala = min(szer/1280, wys/720), ale nie mniej niż MIN_SCALE,
+	  żeby na telefonie tekst nie robił się drobny – zamiast zmniejszać, okna dostają przewijanie;
+	- tekst po skalowaniu ma co najmniej MIN_TEXT px (ok. 16 px), przyciski co najmniej MIN_TOUCH px (ok. 44 px)
+	  wysokości i szerokości – pilnowane automatycznie dla każdego elementu w podpiętym ScreenGui.
+]]
+
+local Skala = {}
+
+Skala.MIN_TEXT = 16   -- px po skalowaniu
+Skala.MIN_TOUCH = 44  -- px po skalowaniu (minimalny rozmiar przycisku na dotyk)
+Skala.MIN_SCALE = 0.8
+Skala.MAX_SCALE = 1.25
+Skala.BASE = Vector2.new(1280, 720)
+
+function Skala.Compute(vp)
+	vp = vp or (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Skala.BASE
+	return math.clamp(math.min(vp.X / Skala.BASE.X, vp.Y / Skala.BASE.Y), Skala.MIN_SCALE, Skala.MAX_SCALE)
+end
+
+-- rozmiar „płótna” w jednostkach interfejsu (to, co widzi układ po podzieleniu przez skalę)
+function Skala.Canvas(scale)
+	local vp = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Skala.BASE
+	return vp / (scale or Skala.Compute(vp))
+end
+
+-- minimalny tekst i rozmiar przycisku dla jednego elementu.
+-- Atrybuty Base*/Set* pamiętają rozmiar zadany przez kod gry, żeby późniejsze zmiany kodu nie ginęły.
+function Skala.Adapt(o, scale)
+	if (o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox")) and not o.TextScaled
+		and not o:GetAttribute("NoMinText") then
+		local base = o:GetAttribute("BaseTextSize")
+		if not base or o.TextSize ~= o:GetAttribute("SetTextSize") then
+			base = o.TextSize
+			o:SetAttribute("BaseTextSize", base)
+		end
+		local t = math.max(base, math.ceil(Skala.MIN_TEXT / scale))
+		o:SetAttribute("SetTextSize", t)
+		if o.TextSize ~= t then
+			o.TextSize = t
+		end
+	end
+	if o:IsA("GuiButton") and not o:GetAttribute("NoMinTouch") then
+		local sz = o.Size
+		local min = math.ceil(Skala.MIN_TOUCH / scale)
+		local bh, bw = o:GetAttribute("BaseH"), o:GetAttribute("BaseW")
+		if not bh or sz ~= o:GetAttribute("SetSize") then
+			bh, bw = sz.Y.Offset, sz.X.Offset
+			o:SetAttribute("BaseH", bh)
+			o:SetAttribute("BaseW", bw)
+		end
+		local h = sz.Y.Scale == 0 and math.max(bh, min) or sz.Y.Offset
+		local w = sz.X.Scale == 0 and math.max(bw, min) or sz.X.Offset
+		local new = UDim2.new(sz.X.Scale, w, sz.Y.Scale, h)
+		o:SetAttribute("SetSize", new)
+		if new ~= sz then
+			o.Size = new
+		end
+	end
+end
+
+-- podpina ScreenGui: UIScale + pilnowanie minimów (także dla elementów dodanych później).
+-- onRescale(scale, canvas) – opcjonalnie, np. do dopasowania okien do ekranu.
+function Skala.Attach(gui, onRescale, opts)
+	opts = opts or {}
+	local uiScale = Instance.new("UIScale")
+	uiScale.Parent = gui
+	local current = 1
+	local function adaptAll()
+		for _, o in ipairs(gui:GetDescendants()) do
+			if o:IsA("GuiObject") then
+				Skala.Adapt(o, current * (opts.extra or 1))
+			end
+		end
+	end
+	local function rescale()
+		current = Skala.Compute()
+		uiScale.Scale = current
+		adaptAll()
+		if onRescale then
+			onRescale(current, Skala.Canvas(current))
+		end
+	end
+	gui.DescendantAdded:Connect(function(o)
+		if o:IsA("GuiObject") then
+			Skala.Adapt(o, current * (opts.extra or 1))
+		end
+	end)
+	rescale()
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+	return function()
+		return current
+	end
+end
+
+-- prosty wskaźnik wiatru dla dzieci: kolorowa strzałka + słowo, liczba m/s mniejszą czcionką
+-- w > 0 = pod narty (pomaga, zielony), w < 0 = w plecy (przeszkadza, czerwony)
+function Skala.Wind(w)
+	local a = math.abs(w or 0)
+	if a < 0.2 then
+		return "⏺", "bez wiatru", Color3.fromRGB(225, 230, 240), a
+	end
+	local strength = a < 1 and "lekko " or (a >= 2 and "mocno " or "")
+	if w > 0 then
+		local col = a >= 2 and Color3.fromRGB(70, 255, 110) or (a >= 1 and Color3.fromRGB(110, 235, 140) or Color3.fromRGB(170, 235, 185))
+		return "⬆", strength .. "pod narty", col, a
+	end
+	local col = a >= 2 and Color3.fromRGB(255, 70, 70) or (a >= 1 and Color3.fromRGB(255, 120, 90) or Color3.fromRGB(255, 180, 150))
+	return "⬇", strength .. "w plecy", col, a
+end
+
+-- tekst RichText: duża strzałka, słowo, mała liczba (min. MIN_TEXT px po skalowaniu)
+function Skala.WindRich(w, scale, arrowSize, numSize)
+	local arrow, word, col, a = Skala.Wind(w)
+	local minPx = math.ceil(Skala.MIN_TEXT / (scale or 1))
+	local num = math.max(numSize or 16, minPx)
+	return string.format('<font size="%d">%s</font> %s  <font size="%d" color="#C8D0E0">%.1f m/s</font>',
+		math.max(arrowSize or 26, minPx), arrow, word, num, a), col
+end
+
+return Skala
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX00000014"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[--[[
 	UI (ModuleScript)  –  StarterPlayerScripts > SkiClient > UI
 	Cały interfejs gry tworzony z kodu: monety, nagroda dzienna, wybór skoczni,
 	sklep ze sprzętem, sklep Robux, pomoc, HUD skoku, tablica wyników, powiadomienia.
@@ -8406,6 +8579,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("SkiShared"):WaitForChild("Config"))
 local Venues = require(ReplicatedStorage:WaitForChild("SkiShared"):WaitForChild("Venues"))
+local Skala = require(script.Parent:WaitForChild("Skala"))
+local getScale = function() return 1 end
 local SkiState = ReplicatedStorage:WaitForChild("SkiState")
 
 local player = Players.LocalPlayer
@@ -8568,11 +8743,19 @@ local function makeModal(name, w, h, title)
 	}, function()
 		frame.Visible = false
 	end)
-	local content = new("Frame", {
+	-- treść w przewijanym polu o stałym rozmiarze płótna: gdy ekran jest mały, okno się zmniejsza
+	-- (maks. ~92% ekranu), a treść się przewija – tekst zostaje czytelny
+	local content = new("ScrollingFrame", {
 		Parent = frame, Size = UDim2.new(1, -36, 1, -80), Position = UDim2.fromOffset(18, 66),
-		BackgroundTransparency = 1, ZIndex = 5,
+		BackgroundTransparency = 1, ZIndex = 5, BorderSizePixel = 0,
+		CanvasSize = UDim2.fromOffset(w - 36, h - 80), ScrollBarThickness = 8,
+		ScrollBarImageColor3 = C.gold, ScrollingDirection = Enum.ScrollingDirection.XY,
+		ElasticBehavior = Enum.ElasticBehavior.Never,
 	})
+	frame:SetAttribute("BaseW", w)
+	frame:SetAttribute("BaseH", h)
 	modals[name] = frame
+	if refs.fitModal then refs.fitModal(frame) end
 	return frame, content
 end
 
@@ -8580,12 +8763,7 @@ end
 -- WYBÓR SKOCZNI
 ---------------------------------------------------------------------
 local function windText(w)
-	if math.abs(w) < 0.05 then
-		return "💨 0.0 m/s", C.text
-	elseif w > 0 then
-		return string.format("💨 %.1f ⬇", w), Color3.fromRGB(90, 230, 120)
-	end
-	return string.format("💨 %.1f ⬆", -w), Color3.fromRGB(255, 110, 110)
+	return Skala.WindRich(w, getScale(), 26, 16)
 end
 UI.WindText = windText
 
@@ -8613,9 +8791,10 @@ local function refreshHills()
 			Text = string.format("Arena PŚ • %s • K-%d • HS-%d • trening otwarty", venue.Hill, venue.K, venue.HS),
 			TextSize = 15, TextColor3 = C.sub, Font = Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5,
 		})
+		card.Size = UDim2.new(1, -8, 0, 110)
 		local windLbl = label({
-			Parent = card, Position = UDim2.new(1, -330, 0, 10), Size = UDim2.fromOffset(120, 30),
-			Text = "", TextSize = 15, Font = Enum.Font.GothamBold, ZIndex = 5,
+			Parent = card, Position = UDim2.fromOffset(16, 74), Size = UDim2.new(1, -220, 0, 30), RichText = true,
+			Text = "", TextSize = 20, Font = Enum.Font.GothamBold, ZIndex = 5, TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		refs.hillWind.ARENA = windLbl
 		button("⛷ TRENING", C.gold, {
@@ -8671,11 +8850,15 @@ local function refreshHills()
 			Text = hill.Name, TextSize = 24, Font = Enum.Font.GothamBlack, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5,
 		})
 		local best = state.Best[hill.Id]
-		local windLbl = label({
-			Parent = card, Position = UDim2.new(1, -330, 0, 10), Size = UDim2.fromOffset(120, 30),
-			Text = "", TextSize = 15, Font = Enum.Font.GothamBold, ZIndex = 5,
-		})
-		refs.hillWind[hill.Id] = windLbl
+		if unlocked then
+			-- wiatr: kolorowa strzałka + słowo, liczba mniejsza (3. wiersz karty)
+			card.Size = UDim2.new(1, -8, 0, 110)
+			local windLbl = label({
+				Parent = card, Position = UDim2.fromOffset(16, 74), Size = UDim2.new(1, -220, 0, 30), RichText = true,
+				Text = "", TextSize = 20, Font = Enum.Font.GothamBold, ZIndex = 5, TextXAlignment = Enum.TextXAlignment.Left,
+			})
+			refs.hillWind[hill.Id] = windLbl
+		end
 		label({
 			Parent = card, Position = UDim2.fromOffset(16, 44), Size = UDim2.new(1, -220, 0, 28),
 			Text = string.format("K-%d  •  HS-%d  •  Rekord: %s  •  Monety x%s", hill.K, hill.HS,
@@ -9108,17 +9291,9 @@ function UI.JumpHud.Show(visible, info)
 		if info.easy then
 			hud.title.Text ..= "   •   🟢 ŁATWY"
 		end
-		local w = info.wind
-		if math.abs(w) < 0.05 then
-			hud.wind.Text = "Wiatr: 0.0 m/s"
-			hud.wind.TextColor3 = C.text
-		elseif w > 0 then
-			hud.wind.Text = string.format("Wiatr: %.1f m/s ⬇ pod narty", w)
-			hud.wind.TextColor3 = Color3.fromRGB(90, 230, 120)
-		else
-			hud.wind.Text = string.format("Wiatr: %.1f m/s ⬆ w plecy", -w)
-			hud.wind.TextColor3 = Color3.fromRGB(255, 110, 110)
-		end
+		local txt, col = Skala.WindRich(info.wind, getScale(), 36, 18)
+		hud.wind.Text = txt
+		hud.wind.TextColor3 = col
 		hud.hint.Text = isMobile()
 			and "Przycisk SKOK: start / wybicie / telemark  •  Gałka: pochylenie i równowaga"
 			or "SPACJA: start / wybicie / telemark  •  W/S: pochylenie  •  A/D: równowaga"
@@ -9222,17 +9397,9 @@ end
 function UI.JumpHud.Update(d)
 	hud.speed.Text = string.format("%.1f km/h", d.speed or 0)
 	if d.wind then
-		local w = d.wind
-		if math.abs(w) < 0.05 then
-			hud.wind.Text = "Wiatr: 0.0 m/s"
-			hud.wind.TextColor3 = C.text
-		elseif w > 0 then
-			hud.wind.Text = string.format("Wiatr: %.1f m/s ⬇ pod narty", w)
-			hud.wind.TextColor3 = Color3.fromRGB(90, 230, 120)
-		else
-			hud.wind.Text = string.format("Wiatr: %.1f m/s ⬆ w plecy", -w)
-			hud.wind.TextColor3 = Color3.fromRGB(255, 110, 110)
-		end
+		local txt, col = Skala.WindRich(d.wind, getScale(), 36, 18)
+		hud.wind.Text = txt
+		hud.wind.TextColor3 = col
 	end
 	-- wybicie
 	if d.takeoff then
@@ -9732,7 +9899,10 @@ local function buildHud()
 	local root = new("Frame", { Parent = gui, Name = "JumpHud", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
 	hud.root = root
 	hud.title = label({ Parent = root, Size = UDim2.new(1, 0, 0, 30), Position = UDim2.fromOffset(0, 14), TextSize = 22, Font = Enum.Font.GothamBlack, TextStrokeTransparency = 0.5 })
-	hud.wind = label({ Parent = root, Size = UDim2.new(1, 0, 0, 26), Position = UDim2.fromOffset(0, 44), TextSize = 20, TextStrokeTransparency = 0.5 })
+	hud.wind = label({
+		Parent = root, Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 46), TextSize = 26, RichText = true,
+		Font = Enum.Font.GothamBlack, TextStrokeTransparency = 0.4,
+	})
 	hud.message = label({
 		Parent = root, Size = UDim2.new(1, -40, 0, 60), Position = UDim2.new(0, 20, 0.22, 0), TextSize = 38,
 		Font = Enum.Font.GothamBlack, TextStrokeTransparency = 0.3, TextWrapped = true,
@@ -9856,31 +10026,36 @@ local function buildMenus()
 	refs.levelFill = new("Frame", { Parent = lvlBg, Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold }, { corner(6) })
 
 	-- przyciski główne
-	local col = new("Frame", {
-		Parent = menus, Size = UDim2.fromOffset(210, 568), Position = UDim2.new(1, -226, 0.5, -284), BackgroundTransparency = 1,
-	}, { new("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }) })
-	button("⛷ SKACZ", C.accent, { Parent = col, Size = UDim2.new(1, 0, 0, 70), TextSize = 30, LayoutOrder = 0 }, function()
+	-- kolumna przewijana: na niskim ekranie (telefon poziomo) przyciski nie wychodzą poza ekran
+	local col = new("ScrollingFrame", {
+		Parent = menus, Size = UDim2.fromOffset(222, 600), Position = UDim2.new(1, -234, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5),
+		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6, ScrollingDirection = Enum.ScrollingDirection.Y,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ElasticBehavior = Enum.ElasticBehavior.Never,
+	}, { new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	col.Size = UDim2.new(0, 222, 0, 600)
+	refs.mainCol = col
+	button("⛷ SKACZ", C.accent, { Parent = col, Size = UDim2.new(1, -12, 0, 70), TextSize = 30, LayoutOrder = 0 }, function()
 		openModal("Hills")
 	end)
-	button("🏆 TURNIEJE", C.gold, { Parent = col, Size = UDim2.new(1, 0, 0, 54), TextSize = 22, LayoutOrder = 1, TextColor3 = Color3.fromRGB(35, 28, 8) }, function()
+	button("🏆 TURNIEJE", C.gold, { Parent = col, Size = UDim2.new(1, -12, 0, 56), TextSize = 22, LayoutOrder = 1, TextColor3 = Color3.fromRGB(35, 28, 8) }, function()
 		openModal("Tour")
 	end)
-	button("🛒 SKLEP", C.blue, { Parent = col, Size = UDim2.new(1, 0, 0, 54), TextSize = 22, LayoutOrder = 2 }, function()
+	button("🛒 SKLEP", C.blue, { Parent = col, Size = UDim2.new(1, -12, 0, 56), TextSize = 22, LayoutOrder = 2 }, function()
 		openModal("Shop")
 	end)
-	button("💎 ROBUX", Color3.fromRGB(0, 160, 120), { Parent = col, Size = UDim2.new(1, 0, 0, 54), TextSize = 22, LayoutOrder = 3 }, function()
+	button("💎 ROBUX", Color3.fromRGB(0, 160, 120), { Parent = col, Size = UDim2.new(1, -12, 0, 56), TextSize = 22, LayoutOrder = 3 }, function()
 		openModal("Robux")
 	end)
-	button("🏋 TRENER", Color3.fromRGB(150, 70, 210), { Parent = col, Size = UDim2.new(1, 0, 0, 54), TextSize = 22, LayoutOrder = 4 }, function()
+	button("🏋 TRENER", Color3.fromRGB(150, 70, 210), { Parent = col, Size = UDim2.new(1, -12, 0, 56), TextSize = 22, LayoutOrder = 4 }, function()
 		openModal("Trainer")
 	end)
-	refs.cameraBtn = button("🎥 ZZA PLECÓW", C.panel2, { Parent = col, Size = UDim2.new(1, 0, 0, 44), TextSize = 16, LayoutOrder = 5 }, function()
+	refs.cameraBtn = button("🎥 ZZA PLECÓW", C.panel2, { Parent = col, Size = UDim2.new(1, -12, 0, 56), TextSize = 16, LayoutOrder = 5 }, function()
 		if callbacks.onCycleCamera then callbacks.onCycleCamera() end
 	end)
-	button("❓ JAK GRAĆ", C.panel2, { Parent = col, Size = UDim2.new(1, 0, 0, 44), TextSize = 18, LayoutOrder = 6 }, function()
+	button("❓ JAK GRAĆ", C.panel2, { Parent = col, Size = UDim2.new(1, -12, 0, 56), TextSize = 18, LayoutOrder = 6 }, function()
 		openModal("Help")
 	end)
-	button("🎯 CELE", Color3.fromRGB(230, 110, 30), { Parent = col, Size = UDim2.new(1, 0, 0, 54), TextSize = 22, LayoutOrder = 8 }, function()
+	button("🎯 CELE", Color3.fromRGB(230, 110, 30), { Parent = col, Size = UDim2.new(1, -12, 0, 56), TextSize = 22, LayoutOrder = 8 }, function()
 		openModal("Goals")
 	end)
 	-- tryb Łatwy / Normalny (zapisywany na serwerze w Settings)
@@ -10091,14 +10266,42 @@ function UI.Init(remotesFolder, cb)
 		Name = "SkokiUI", ResetOnSpawn = false, IgnoreGuiInset = true,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui"),
 	})
-	-- skalowanie pod różne ekrany (telefon / PC)
-	local scale = new("UIScale", { Parent = gui })
-	local function rescale()
-		local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-		scale.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.5, 1.25)
+	-- skalowanie pod różne ekrany (telefon / tablet / PC) – moduł Skala:
+	-- skala min. 0.8, tekst min. ~16 px, przyciski min. ~44 px; okna maks. ~92% ekranu z przewijaniem
+	local canvas = Skala.Canvas()
+	refs.fitModal = function(frame)
+		local w, h = frame:GetAttribute("BaseW"), frame:GetAttribute("BaseH")
+		if w and h then
+			local fw, fh = math.min(w, math.floor(canvas.X * 0.92)), math.min(h, math.floor(canvas.Y * 0.92))
+			frame.Size = UDim2.fromOffset(fw, fh)
+			-- jeśli treść ma już własną listę przewijaną na całą wysokość, to ona przewija (bez podwójnego paska)
+			local content = frame:FindFirstChildOfClass("ScrollingFrame")
+			if content then
+				local inner = false
+				for _, ch in ipairs(content:GetChildren()) do
+					if ch:IsA("ScrollingFrame") and ch.Size.Y.Scale >= 0.99 then
+						inner = true
+					end
+				end
+				content.CanvasSize = UDim2.fromOffset(w - 36, (inner and fh or h) - 80)
+			end
+		end
 	end
-	rescale()
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+	local function fitAll()
+		for _, m in pairs(modals) do
+			refs.fitModal(m)
+		end
+		if refs.mainCol then
+			-- kolumna mieści się między górnym paskiem a dołem ekranu
+			refs.mainCol.Size = UDim2.fromOffset(222, math.min(600, math.floor(canvas.Y - 150)))
+			refs.mainCol.Position = UDim2.new(1, -234, 0.5, 30)
+		end
+	end
+	refs.fitAll = fitAll
+	getScale = Skala.Attach(gui, function(_, cv)
+		canvas = cv
+		fitAll()
+	end)
 
 	refs.toasts = new("Frame", {
 		Parent = gui, Size = UDim2.fromOffset(520, 300), Position = UDim2.new(0.5, -260, 0, 80),
@@ -10127,6 +10330,7 @@ function UI.Init(remotesFolder, cb)
 			m.Parent = menus
 		end
 	end
+	fitAll()
 	task.spawn(dailyLoop)
 end
 

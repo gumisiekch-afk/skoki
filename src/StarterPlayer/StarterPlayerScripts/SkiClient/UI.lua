@@ -12,6 +12,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("SkiShared"):WaitForChild("Config"))
 local Venues = require(ReplicatedStorage:WaitForChild("SkiShared"):WaitForChild("Venues"))
+local Skala = require(script.Parent:WaitForChild("Skala"))
+local getScale = function() return 1 end
 local SkiState = ReplicatedStorage:WaitForChild("SkiState")
 
 local player = Players.LocalPlayer
@@ -174,11 +176,19 @@ local function makeModal(name, w, h, title)
 	}, function()
 		frame.Visible = false
 	end)
-	local content = new("Frame", {
+	-- treść w przewijanym polu o stałym rozmiarze płótna: gdy ekran jest mały, okno się zmniejsza
+	-- (maks. ~92% ekranu), a treść się przewija – tekst zostaje czytelny
+	local content = new("ScrollingFrame", {
 		Parent = frame, Size = UDim2.new(1, -36, 1, -80), Position = UDim2.fromOffset(18, 66),
-		BackgroundTransparency = 1, ZIndex = 5,
+		BackgroundTransparency = 1, ZIndex = 5, BorderSizePixel = 0,
+		CanvasSize = UDim2.fromOffset(w - 36, h - 80), ScrollBarThickness = 8,
+		ScrollBarImageColor3 = C.gold, ScrollingDirection = Enum.ScrollingDirection.XY,
+		ElasticBehavior = Enum.ElasticBehavior.Never,
 	})
+	frame:SetAttribute("BaseW", w)
+	frame:SetAttribute("BaseH", h)
 	modals[name] = frame
+	if refs.fitModal then refs.fitModal(frame) end
 	return frame, content
 end
 
@@ -186,12 +196,7 @@ end
 -- WYBÓR SKOCZNI
 ---------------------------------------------------------------------
 local function windText(w)
-	if math.abs(w) < 0.05 then
-		return "💨 0.0 m/s", C.text
-	elseif w > 0 then
-		return string.format("💨 %.1f ⬇", w), Color3.fromRGB(90, 230, 120)
-	end
-	return string.format("💨 %.1f ⬆", -w), Color3.fromRGB(255, 110, 110)
+	return Skala.WindRich(w, getScale(), 26, 16)
 end
 UI.WindText = windText
 
@@ -219,9 +224,10 @@ local function refreshHills()
 			Text = string.format("Arena PŚ • %s • K-%d • HS-%d • trening otwarty", venue.Hill, venue.K, venue.HS),
 			TextSize = 15, TextColor3 = C.sub, Font = Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5,
 		})
+		card.Size = UDim2.new(1, -8, 0, 110)
 		local windLbl = label({
-			Parent = card, Position = UDim2.new(1, -330, 0, 10), Size = UDim2.fromOffset(120, 30),
-			Text = "", TextSize = 15, Font = Enum.Font.GothamBold, ZIndex = 5,
+			Parent = card, Position = UDim2.fromOffset(16, 74), Size = UDim2.new(1, -220, 0, 30), RichText = true,
+			Text = "", TextSize = 20, Font = Enum.Font.GothamBold, ZIndex = 5, TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		refs.hillWind.ARENA = windLbl
 		button("⛷ TRENING", C.gold, {
@@ -277,11 +283,15 @@ local function refreshHills()
 			Text = hill.Name, TextSize = 24, Font = Enum.Font.GothamBlack, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5,
 		})
 		local best = state.Best[hill.Id]
-		local windLbl = label({
-			Parent = card, Position = UDim2.new(1, -330, 0, 10), Size = UDim2.fromOffset(120, 30),
-			Text = "", TextSize = 15, Font = Enum.Font.GothamBold, ZIndex = 5,
-		})
-		refs.hillWind[hill.Id] = windLbl
+		if unlocked then
+			-- wiatr: kolorowa strzałka + słowo, liczba mniejsza (3. wiersz karty)
+			card.Size = UDim2.new(1, -8, 0, 110)
+			local windLbl = label({
+				Parent = card, Position = UDim2.fromOffset(16, 74), Size = UDim2.new(1, -220, 0, 30), RichText = true,
+				Text = "", TextSize = 20, Font = Enum.Font.GothamBold, ZIndex = 5, TextXAlignment = Enum.TextXAlignment.Left,
+			})
+			refs.hillWind[hill.Id] = windLbl
+		end
 		label({
 			Parent = card, Position = UDim2.fromOffset(16, 44), Size = UDim2.new(1, -220, 0, 28),
 			Text = string.format("K-%d  •  HS-%d  •  Rekord: %s  •  Monety x%s", hill.K, hill.HS,
@@ -714,17 +724,9 @@ function UI.JumpHud.Show(visible, info)
 		if info.easy then
 			hud.title.Text ..= "   •   🟢 ŁATWY"
 		end
-		local w = info.wind
-		if math.abs(w) < 0.05 then
-			hud.wind.Text = "Wiatr: 0.0 m/s"
-			hud.wind.TextColor3 = C.text
-		elseif w > 0 then
-			hud.wind.Text = string.format("Wiatr: %.1f m/s ⬇ pod narty", w)
-			hud.wind.TextColor3 = Color3.fromRGB(90, 230, 120)
-		else
-			hud.wind.Text = string.format("Wiatr: %.1f m/s ⬆ w plecy", -w)
-			hud.wind.TextColor3 = Color3.fromRGB(255, 110, 110)
-		end
+		local txt, col = Skala.WindRich(info.wind, getScale(), 36, 18)
+		hud.wind.Text = txt
+		hud.wind.TextColor3 = col
 		hud.hint.Text = isMobile()
 			and "Przycisk SKOK: start / wybicie / telemark  •  Gałka: pochylenie i równowaga"
 			or "SPACJA: start / wybicie / telemark  •  W/S: pochylenie  •  A/D: równowaga"
@@ -828,17 +830,9 @@ end
 function UI.JumpHud.Update(d)
 	hud.speed.Text = string.format("%.1f km/h", d.speed or 0)
 	if d.wind then
-		local w = d.wind
-		if math.abs(w) < 0.05 then
-			hud.wind.Text = "Wiatr: 0.0 m/s"
-			hud.wind.TextColor3 = C.text
-		elseif w > 0 then
-			hud.wind.Text = string.format("Wiatr: %.1f m/s ⬇ pod narty", w)
-			hud.wind.TextColor3 = Color3.fromRGB(90, 230, 120)
-		else
-			hud.wind.Text = string.format("Wiatr: %.1f m/s ⬆ w plecy", -w)
-			hud.wind.TextColor3 = Color3.fromRGB(255, 110, 110)
-		end
+		local txt, col = Skala.WindRich(d.wind, getScale(), 36, 18)
+		hud.wind.Text = txt
+		hud.wind.TextColor3 = col
 	end
 	-- wybicie
 	if d.takeoff then
@@ -1338,7 +1332,10 @@ local function buildHud()
 	local root = new("Frame", { Parent = gui, Name = "JumpHud", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
 	hud.root = root
 	hud.title = label({ Parent = root, Size = UDim2.new(1, 0, 0, 30), Position = UDim2.fromOffset(0, 14), TextSize = 22, Font = Enum.Font.GothamBlack, TextStrokeTransparency = 0.5 })
-	hud.wind = label({ Parent = root, Size = UDim2.new(1, 0, 0, 26), Position = UDim2.fromOffset(0, 44), TextSize = 20, TextStrokeTransparency = 0.5 })
+	hud.wind = label({
+		Parent = root, Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 46), TextSize = 26, RichText = true,
+		Font = Enum.Font.GothamBlack, TextStrokeTransparency = 0.4,
+	})
 	hud.message = label({
 		Parent = root, Size = UDim2.new(1, -40, 0, 60), Position = UDim2.new(0, 20, 0.22, 0), TextSize = 38,
 		Font = Enum.Font.GothamBlack, TextStrokeTransparency = 0.3, TextWrapped = true,
@@ -1462,31 +1459,36 @@ local function buildMenus()
 	refs.levelFill = new("Frame", { Parent = lvlBg, Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold }, { corner(6) })
 
 	-- przyciski główne
-	local col = new("Frame", {
-		Parent = menus, Size = UDim2.fromOffset(210, 568), Position = UDim2.new(1, -226, 0.5, -284), BackgroundTransparency = 1,
-	}, { new("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }) })
-	button("⛷ SKACZ", C.accent, { Parent = col, Size = UDim2.new(1, 0, 0, 70), TextSize = 30, LayoutOrder = 0 }, function()
+	-- kolumna przewijana: na niskim ekranie (telefon poziomo) przyciski nie wychodzą poza ekran
+	local col = new("ScrollingFrame", {
+		Parent = menus, Size = UDim2.fromOffset(222, 600), Position = UDim2.new(1, -234, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5),
+		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6, ScrollingDirection = Enum.ScrollingDirection.Y,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ElasticBehavior = Enum.ElasticBehavior.Never,
+	}, { new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	col.Size = UDim2.new(0, 222, 0, 600)
+	refs.mainCol = col
+	button("⛷ SKACZ", C.accent, { Parent = col, Size = UDim2.new(1, -12, 0, 70), TextSize = 30, LayoutOrder = 0 }, function()
 		openModal("Hills")
 	end)
-	button("🏆 TURNIEJE", C.gold, { Parent = col, Size = UDim2.new(1, 0, 0, 54), TextSize = 22, LayoutOrder = 1, TextColor3 = Color3.fromRGB(35, 28, 8) }, function()
+	button("🏆 TURNIEJE", C.gold, { Parent = col, Size = UDim2.new(1, -12, 0, 56), TextSize = 22, LayoutOrder = 1, TextColor3 = Color3.fromRGB(35, 28, 8) }, function()
 		openModal("Tour")
 	end)
-	button("🛒 SKLEP", C.blue, { Parent = col, Size = UDim2.new(1, 0, 0, 54), TextSize = 22, LayoutOrder = 2 }, function()
+	button("🛒 SKLEP", C.blue, { Parent = col, Size = UDim2.new(1, -12, 0, 56), TextSize = 22, LayoutOrder = 2 }, function()
 		openModal("Shop")
 	end)
-	button("💎 ROBUX", Color3.fromRGB(0, 160, 120), { Parent = col, Size = UDim2.new(1, 0, 0, 54), TextSize = 22, LayoutOrder = 3 }, function()
+	button("💎 ROBUX", Color3.fromRGB(0, 160, 120), { Parent = col, Size = UDim2.new(1, -12, 0, 56), TextSize = 22, LayoutOrder = 3 }, function()
 		openModal("Robux")
 	end)
-	button("🏋 TRENER", Color3.fromRGB(150, 70, 210), { Parent = col, Size = UDim2.new(1, 0, 0, 54), TextSize = 22, LayoutOrder = 4 }, function()
+	button("🏋 TRENER", Color3.fromRGB(150, 70, 210), { Parent = col, Size = UDim2.new(1, -12, 0, 56), TextSize = 22, LayoutOrder = 4 }, function()
 		openModal("Trainer")
 	end)
-	refs.cameraBtn = button("🎥 ZZA PLECÓW", C.panel2, { Parent = col, Size = UDim2.new(1, 0, 0, 44), TextSize = 16, LayoutOrder = 5 }, function()
+	refs.cameraBtn = button("🎥 ZZA PLECÓW", C.panel2, { Parent = col, Size = UDim2.new(1, -12, 0, 56), TextSize = 16, LayoutOrder = 5 }, function()
 		if callbacks.onCycleCamera then callbacks.onCycleCamera() end
 	end)
-	button("❓ JAK GRAĆ", C.panel2, { Parent = col, Size = UDim2.new(1, 0, 0, 44), TextSize = 18, LayoutOrder = 6 }, function()
+	button("❓ JAK GRAĆ", C.panel2, { Parent = col, Size = UDim2.new(1, -12, 0, 56), TextSize = 18, LayoutOrder = 6 }, function()
 		openModal("Help")
 	end)
-	button("🎯 CELE", Color3.fromRGB(230, 110, 30), { Parent = col, Size = UDim2.new(1, 0, 0, 54), TextSize = 22, LayoutOrder = 8 }, function()
+	button("🎯 CELE", Color3.fromRGB(230, 110, 30), { Parent = col, Size = UDim2.new(1, -12, 0, 56), TextSize = 22, LayoutOrder = 8 }, function()
 		openModal("Goals")
 	end)
 	-- tryb Łatwy / Normalny (zapisywany na serwerze w Settings)
@@ -1697,14 +1699,42 @@ function UI.Init(remotesFolder, cb)
 		Name = "SkokiUI", ResetOnSpawn = false, IgnoreGuiInset = true,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui"),
 	})
-	-- skalowanie pod różne ekrany (telefon / PC)
-	local scale = new("UIScale", { Parent = gui })
-	local function rescale()
-		local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-		scale.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.5, 1.25)
+	-- skalowanie pod różne ekrany (telefon / tablet / PC) – moduł Skala:
+	-- skala min. 0.8, tekst min. ~16 px, przyciski min. ~44 px; okna maks. ~92% ekranu z przewijaniem
+	local canvas = Skala.Canvas()
+	refs.fitModal = function(frame)
+		local w, h = frame:GetAttribute("BaseW"), frame:GetAttribute("BaseH")
+		if w and h then
+			local fw, fh = math.min(w, math.floor(canvas.X * 0.92)), math.min(h, math.floor(canvas.Y * 0.92))
+			frame.Size = UDim2.fromOffset(fw, fh)
+			-- jeśli treść ma już własną listę przewijaną na całą wysokość, to ona przewija (bez podwójnego paska)
+			local content = frame:FindFirstChildOfClass("ScrollingFrame")
+			if content then
+				local inner = false
+				for _, ch in ipairs(content:GetChildren()) do
+					if ch:IsA("ScrollingFrame") and ch.Size.Y.Scale >= 0.99 then
+						inner = true
+					end
+				end
+				content.CanvasSize = UDim2.fromOffset(w - 36, (inner and fh or h) - 80)
+			end
+		end
 	end
-	rescale()
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+	local function fitAll()
+		for _, m in pairs(modals) do
+			refs.fitModal(m)
+		end
+		if refs.mainCol then
+			-- kolumna mieści się między górnym paskiem a dołem ekranu
+			refs.mainCol.Size = UDim2.fromOffset(222, math.min(600, math.floor(canvas.Y - 150)))
+			refs.mainCol.Position = UDim2.new(1, -234, 0.5, 30)
+		end
+	end
+	refs.fitAll = fitAll
+	getScale = Skala.Attach(gui, function(_, cv)
+		canvas = cv
+		fitAll()
+	end)
 
 	refs.toasts = new("Frame", {
 		Parent = gui, Size = UDim2.fromOffset(520, 300), Position = UDim2.new(0.5, -260, 0, 80),
@@ -1733,6 +1763,7 @@ function UI.Init(remotesFolder, cb)
 			m.Parent = menus
 		end
 	end
+	fitAll()
 	task.spawn(dailyLoop)
 end
 

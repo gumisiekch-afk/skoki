@@ -101,7 +101,7 @@ local function ensureGui()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	box = Instance.new("Frame")
-	box.Size = UDim2.new(0, 460, 0, 74)
+	box.Size = UDim2.new(0, 460, 0, 84)
 	box.Position = UDim2.new(0, 20, 1, -250)
 	box.BackgroundColor3 = Color3.fromRGB(12, 18, 34)
 	box.BackgroundTransparency = 0.15
@@ -114,17 +114,11 @@ local function ensureGui()
 	st.Color = Color3.fromRGB(215, 35, 50)
 	st.Thickness = 2
 	st.Parent = box
-	local sc = Instance.new("UIScale")
-	sc.Parent = gui
-	local function rescale()
-		local vp = workspace.CurrentCamera.ViewportSize
-		sc.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.5, 1.25)
-	end
-	rescale()
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+	-- wspólne skalowanie (min. czytelny tekst na telefonie)
+	require(script.Parent:WaitForChild("Skala")).Attach(gui)
 
 	nameLbl = Instance.new("TextLabel")
-	nameLbl.Size = UDim2.new(1, -20, 0, 22)
+	nameLbl.Size = UDim2.new(1, -20, 0, 24)
 	nameLbl.Position = UDim2.fromOffset(12, 4)
 	nameLbl.BackgroundTransparency = 1
 	nameLbl.Font = Enum.Font.GothamBlack
@@ -135,7 +129,7 @@ local function ensureGui()
 	nameLbl.Parent = box
 
 	textLbl = Instance.new("TextLabel")
-	textLbl.Size = UDim2.new(1, -24, 0, 44)
+	textLbl.Size = UDim2.new(1, -24, 0, 54)
 	textLbl.Position = UDim2.fromOffset(12, 26)
 	textLbl.BackgroundTransparency = 1
 	textLbl.Font = Enum.Font.GothamBold
