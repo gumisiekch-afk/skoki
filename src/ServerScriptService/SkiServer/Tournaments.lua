@@ -81,7 +81,8 @@ local function makeBots()
 	for i = 1, math.min(cfg.Count, #names) do
 		local n = table.remove(names, rng:NextInteger(1, #names))
 		table.insert(bots, {
-			userId = -i, name = n[2] .. " " .. n[1], bot = true,
+			-- ujemne ID od -1001, żeby nie kolidowały z graczami testowymi w Studio (-1, -2, …)
+			userId = -1000 - i, name = n[2] .. " " .. n[1], bot = true,
 			skill = rng:NextNumber(cfg.SkillMin, cfg.SkillMax),
 		})
 	end
@@ -251,7 +252,8 @@ local function onCeremony()
 			deps.SubmitWC(player, data.WCPoints)
 			deps.notify(player, string.format("🏅 Zająłeś %d. miejsce! +%d pkt PŚ, +%s monet", place, wc, tostring(coins)), "good")
 		end
-		if tourKey then
+		-- klasyfikacja cyklu tylko dla graczy: boty co konkurs są losowane od nowa
+		if tourKey and not e.bot then
 			local t = tourTotals[e.userId] or { name = e.name, points = 0 }
 			t.points = math.floor((t.points + e.total) * 10 + 0.5) / 10
 			tourTotals[e.userId] = t

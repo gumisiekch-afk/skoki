@@ -110,7 +110,10 @@ Config.Bots = {
 Config.QuickContest = {
 	Bots = 9,
 	SkillBase = 0.3, SkillPerLevel = 0.012, SkillSpread = 0.15,
-	Prizes = { 400, 250, 180, 120, 90, 70, 55, 45, 35, 25 },
+	-- nagrody bliskie zwykłemu skokowi (2 skoki ≈ 60–140 monet × mnożnik skoczni), żeby nie psuć progresji
+	Prizes = { 150, 100, 70, 40, 30, 25, 20, 15, 10, 10 },
+	-- ile konkursów na godzinę daje nagrodę; liczone przy STARCIE (restart = zużyty konkurs), potem towarzyskie
+	PaidPerHour = 5,
 }
 
 -- DŹWIĘKI
@@ -2262,7 +2265,15 @@ QuickStart.OnServerInvoke = function(player, hillId)
 	local data = DataManager.Get(player)
 	if not data then return { ok = false, msg = "Wczytywanie danych..." } end
 	if sessions[player] then return { ok = false, msg = "Już jesteś w trakcie skoku" } end
-	return QuickContest.Start(player, data, hillId)
+	-- powrót do trwającego konkursu (bez zużywania limitu)
+	if hillId == "resume" then
+		local snap = QuickContest.Snapshot(player)
+		if snap then return { ok = true, contest = snap } end
+		return { ok = false, msg = "Nie masz trwającego konkursu" }
+	end
+	local res = QuickContest.Start(player, data, hillId)
+	if res.ok then DataManager.MarkDirty(player) end
+	return res
 end
 
 Tournaments.Init({
@@ -2378,6 +2389,7 @@ local function defaultProfile()
 		Stats = {},
 		Achievements = {},
 		Missions = { Day = 0, List = {} },
+		QuickPaid = { T = 0, N = 0 }, -- limit nagradzanych szybkich konkursów (okno godzinowe)
 	}
 end
 
@@ -3199,7 +3211,8 @@ local function snapshot(player, c)
 	end
 	return {
 		HillId = c.hillId, Round = c.round, Finished = c.finished, Results = out, Place = place,
-		Count = #out, Prize = c.prize,
+		Count = #out, Prize = c.prize, Paid = c.paid, PaidLeft = c.paidLeft,
+		ResetMin = c.paidReset and math.ceil(c.paidReset / 60) or nil,
 	}
 end
 
@@ -3222,10 +3235,30 @@ function QuickContest.Start(player, data, hillId)
 	if not data.Hills[hillId] then
 		return { ok = false, msg = "Ta skocznia jest zablokowana" }
 	end
+	-- limit nagradzanych konkursów: liczony przy starcie, więc restartowanie w poszukiwaniu słabszych rywali
+	-- zużywa pulę; po jej wyczerpaniu konkurs jest towarzyski (bez monet)
+	local qp = data.QuickPaid
+	if type(qp) ~= "table" then
+		qp = { T = 0, N = 0 }
+		data.QuickPaid = qp
+	end
+	local now = os.time()
+	if now - (qp.T or 0) >= 3600 then
+		qp.T, qp.N = now, 0
+	end
+	local limit = Config.QuickContest.PaidPerHour or 5
+	local paid = (qp.N or 0) < limit
+	if paid then
+		qp.N = (qp.N or 0) + 1
+	end
 	local rng = Random.new()
 	local level = deps.LevelOf(data)
 	local names = table.clone(Config.Bots.Names)
-	local c = { hillId = hillId, round = 1, bots = {}, entries = {}, finished = false }
+	local c = {
+		hillId = hillId, round = 1, bots = {}, entries = {}, finished = false,
+		paid = paid, paidLeft = math.max(0, limit - qp.N),
+		paidReset = math.max(0, 3600 - (now - qp.T)),
+	}
 	c.entries.me = { name = player.DisplayName, me = true }
 	for i = 1, math.min(Config.QuickContest.Bots, #names) do
 		local n = table.remove(names, rng:NextInteger(1, #names))
@@ -3267,7 +3300,7 @@ function QuickContest.Record(player, data, round, distance, points)
 			if e.me then place = i end
 		end
 		local hill = Config.HillsById[c.hillId]
-		local prize = math.floor((Config.QuickContest.Prizes[place] or 0) * (hill.CoinMult or 1))
+		local prize = c.paid and math.floor((Config.QuickContest.Prizes[place] or 0) * (hill.CoinMult or 1)) or 0
 		data.Coins += prize
 		c.prize = prize
 		local top = {}
@@ -3282,6 +3315,13 @@ function QuickContest.Record(player, data, round, distance, points)
 		contests[player] = nil
 	end
 	return snap
+end
+
+-- aktywny (niezakończony) konkurs gracza – do powrotu do tabeli po zamknięciu okna wyniku
+function QuickContest.Snapshot(player)
+	local c = contests[player]
+	if not c or c.finished then return nil end
+	return snapshot(player, c)
 end
 
 function QuickContest.Cancel(player)
@@ -3377,7 +3417,8 @@ local function makeBots()
 	for i = 1, math.min(cfg.Count, #names) do
 		local n = table.remove(names, rng:NextInteger(1, #names))
 		table.insert(bots, {
-			userId = -i, name = n[2] .. " " .. n[1], bot = true,
+			-- ujemne ID od -1001, żeby nie kolidowały z graczami testowymi w Studio (-1, -2, …)
+			userId = -1000 - i, name = n[2] .. " " .. n[1], bot = true,
 			skill = rng:NextNumber(cfg.SkillMin, cfg.SkillMax),
 		})
 	end
@@ -3547,7 +3588,8 @@ local function onCeremony()
 			deps.SubmitWC(player, data.WCPoints)
 			deps.notify(player, string.format("🏅 Zająłeś %d. miejsce! +%d pkt PŚ, +%s monet", place, wc, tostring(coins)), "good")
 		end
-		if tourKey then
+		-- klasyfikacja cyklu tylko dla graczy: boty co konkurs są losowane od nowa
+		if tourKey and not e.bot then
 			local t = tourTotals[e.userId] or { name = e.name, points = 0 }
 			t.points = math.floor((t.points + e.total) * 10 + 0.5) / 10
 			tourTotals[e.userId] = t
@@ -6428,7 +6470,8 @@ local function finish(jr)
 	local r = jr.result
 	local res = r and r.ok and r.result or nil
 	-- duch: zapamiętaj najlepszy ustany skok z tej sesji na tej skoczni
-	if res and jr.landing ~= "fall" and jr.recorder then
+	-- (bez samouczka: tam jest zwolnione tempo, a duch jedzie według zwykłego zegara)
+	if res and jr.landing ~= "fall" and jr.recorder and not jr.tutorial then
 		local key = ghostKey(jr)
 		if not ghosts[key] or res.Distance > ghosts[key].dist then
 			ghosts[key] = { frames = jr.recorder.frames, dist = res.Distance }
@@ -8346,12 +8389,22 @@ local function refreshHills()
 		}, { corner(12), stroke(Color3.fromRGB(200, 120, 255), 2) })
 		label({
 			Parent = qc, Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, -32, 0, 30),
-			Text = "🏁 SZYBKI KONKURS – ty + 9 rywali, 2 serie, nagroda za miejsce", TextSize = 20, Font = Enum.Font.GothamBlack,
+			Text = "🏁 SZYBKI KONKURS – ty + 9 rywali, 2 serie, nagroda za miejsce (5 na godzinę)", TextSize = 18, Font = Enum.Font.GothamBlack,
 			TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6,
 		})
 		local row = new("Frame", {
 			Parent = qc, Position = UDim2.fromOffset(16, 40), Size = UDim2.new(1, -32, 0, 48), BackgroundTransparency = 1, ZIndex = 6,
 		}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) })
+		-- trwający konkurs (np. po zamknięciu okna wyniku) – wróć do tabeli
+		if refs.quickActive then
+			button("↩ WRÓĆ DO KONKURSU", C.green, {
+				Parent = row, Size = UDim2.fromOffset(230, 48), TextSize = 18, LayoutOrder = -1, ZIndex = 7,
+			}, function()
+				if callbacks and callbacks.onQuick then
+					callbacks.onQuick("resume")
+				end
+			end)
+		end
 		for _, hill in ipairs(Config.Hills) do
 			if state.Hills[hill.Id] then
 				button("K-" .. hill.K, Color3.fromRGB(150, 70, 210), {
@@ -8418,6 +8471,7 @@ local function refreshHills()
 		end
 	end
 end
+refs.refreshHills = refreshHills
 
 ---------------------------------------------------------------------
 -- SKLEP ZE SPRZĘTEM
@@ -9099,8 +9153,20 @@ function UI.ShowQuick(snap)
 		if not ch:IsA("UIListLayout") then ch:Destroy() end
 	end
 	local hill = Config.HillsById[snap.HillId]
-	refs.quickTitle.Text = string.format("🏁 Szybki konkurs – %s K-%d  •  %s", hill and hill.Name or "", hill and hill.K or 0,
-		snap.Finished and "WYNIKI KOŃCOWE" or (snap.Round == 1 and "1. seria" or "seria finałowa"))
+	local wasActive = refs.quickActive
+	refs.quickActive = not snap.Finished
+	if wasActive ~= refs.quickActive and refs.refreshHills then
+		refs.refreshHills()
+	end
+	local prizeInfo
+	if snap.Paid == false then
+		prizeInfo = string.format("towarzyski – nagrody znów za %d min", snap.ResetMin or 60)
+	elseif snap.PaidLeft then
+		prizeInfo = string.format("z nagrodą (zostało %d/h)", snap.PaidLeft)
+	end
+	refs.quickTitle.Text = string.format("🏁 %s K-%d  •  %s%s", hill and hill.Name or "", hill and hill.K or 0,
+		snap.Finished and "WYNIKI KOŃCOWE" or (snap.Round == 1 and "1. seria" or "seria finałowa"),
+		prizeInfo and ("  •  " .. prizeInfo) or "")
 	for i, r in ipairs(snap.Results or {}) do
 		local row = new("Frame", {
 			Parent = c, Size = UDim2.new(1, -10, 0, 40), LayoutOrder = i, ZIndex = 5,

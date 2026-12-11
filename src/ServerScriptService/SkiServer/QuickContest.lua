@@ -44,7 +44,8 @@ local function snapshot(player, c)
 	end
 	return {
 		HillId = c.hillId, Round = c.round, Finished = c.finished, Results = out, Place = place,
-		Count = #out, Prize = c.prize,
+		Count = #out, Prize = c.prize, Paid = c.paid, PaidLeft = c.paidLeft,
+		ResetMin = c.paidReset and math.ceil(c.paidReset / 60) or nil,
 	}
 end
 
@@ -67,10 +68,30 @@ function QuickContest.Start(player, data, hillId)
 	if not data.Hills[hillId] then
 		return { ok = false, msg = "Ta skocznia jest zablokowana" }
 	end
+	-- limit nagradzanych konkursów: liczony przy starcie, więc restartowanie w poszukiwaniu słabszych rywali
+	-- zużywa pulę; po jej wyczerpaniu konkurs jest towarzyski (bez monet)
+	local qp = data.QuickPaid
+	if type(qp) ~= "table" then
+		qp = { T = 0, N = 0 }
+		data.QuickPaid = qp
+	end
+	local now = os.time()
+	if now - (qp.T or 0) >= 3600 then
+		qp.T, qp.N = now, 0
+	end
+	local limit = Config.QuickContest.PaidPerHour or 5
+	local paid = (qp.N or 0) < limit
+	if paid then
+		qp.N = (qp.N or 0) + 1
+	end
 	local rng = Random.new()
 	local level = deps.LevelOf(data)
 	local names = table.clone(Config.Bots.Names)
-	local c = { hillId = hillId, round = 1, bots = {}, entries = {}, finished = false }
+	local c = {
+		hillId = hillId, round = 1, bots = {}, entries = {}, finished = false,
+		paid = paid, paidLeft = math.max(0, limit - qp.N),
+		paidReset = math.max(0, 3600 - (now - qp.T)),
+	}
 	c.entries.me = { name = player.DisplayName, me = true }
 	for i = 1, math.min(Config.QuickContest.Bots, #names) do
 		local n = table.remove(names, rng:NextInteger(1, #names))
@@ -112,7 +133,7 @@ function QuickContest.Record(player, data, round, distance, points)
 			if e.me then place = i end
 		end
 		local hill = Config.HillsById[c.hillId]
-		local prize = math.floor((Config.QuickContest.Prizes[place] or 0) * (hill.CoinMult or 1))
+		local prize = c.paid and math.floor((Config.QuickContest.Prizes[place] or 0) * (hill.CoinMult or 1)) or 0
 		data.Coins += prize
 		c.prize = prize
 		local top = {}
@@ -127,6 +148,13 @@ function QuickContest.Record(player, data, round, distance, points)
 		contests[player] = nil
 	end
 	return snap
+end
+
+-- aktywny (niezakończony) konkurs gracza – do powrotu do tabeli po zamknięciu okna wyniku
+function QuickContest.Snapshot(player)
+	local c = contests[player]
+	if not c or c.finished then return nil end
+	return snapshot(player, c)
 end
 
 function QuickContest.Cancel(player)

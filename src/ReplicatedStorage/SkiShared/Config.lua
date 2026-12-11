@@ -107,7 +107,10 @@ Config.Bots = {
 Config.QuickContest = {
 	Bots = 9,
 	SkillBase = 0.3, SkillPerLevel = 0.012, SkillSpread = 0.15,
-	Prizes = { 400, 250, 180, 120, 90, 70, 55, 45, 35, 25 },
+	-- nagrody bliskie zwykłemu skokowi (2 skoki ≈ 60–140 monet × mnożnik skoczni), żeby nie psuć progresji
+	Prizes = { 150, 100, 70, 40, 30, 25, 20, 15, 10, 10 },
+	-- ile konkursów na godzinę daje nagrodę; liczone przy STARCIE (restart = zużyty konkurs), potem towarzyskie
+	PaidPerHour = 5,
 }
 
 -- DŹWIĘKI

@@ -15,7 +15,9 @@ ACH = [('Jumps',1,100),('Jumps',10,200),('Jumps',100,1000),('Tele',1,150),('Tele
        ('K_K125',1,700),('Hills',2,0),('Level',10,500)]
 def need(L): return 100+(L-1)*40
 def lvlreward(L): return 100+L*20
-def sim(after, rng, PRICES, NEED):
+def sim(after, rng, PRICES, NEED, QUICK=None):
+    """QUICK = None (zwykłe skoki) albo dict(prizes=[...], per_hour=N): gracz skacze tylko szybkie konkursy
+    (2 skoki = 1 konkurs); nagrodę za miejsce dostaje tylko N pierwszych konkursów w każdej godzinie gry."""
     prices = PRICES
     coins=200+250  # start + pierwsza nagroda dzienna
     st=dict(Jumps=0,Tele=0,BK=0,Best=0,Perfect=0,MaxPts=0,Style=0,K_K60=0,K_K95=0,K_K125=0,Hills=1,Level=1)
@@ -49,6 +51,12 @@ def sim(after, rng, PRICES, NEED):
             for key,th,rw in ACH:
                 if (key,th) not in got and st[key]>=th: got.add((key,th)); coins+=rw
             coins+=mission_at.get(n,0)
+        if QUICK and n%2==0:
+            # koniec konkursu: miejsce wśród 10 (rywale dopasowani do poziomu, gracz z nauką coraz wyżej)
+            place=min(10,max(1,round(rng.gauss(4.5-3*learn,1.8))))
+            contest=n//2; per_hour=int(3600/SEC_PER_JUMP/2)  # ile konkursów mieści się w godzinie
+            if QUICK['per_hour'] is None or (contest-1)%per_hour < QUICK['per_hour']:
+                coins+=int(QUICK['prizes'][place-1]*h['mult'])
         # odblokowanie: kupno albo wyzwanie (3 ustane skoki za K na poprzedniej skoczni)
         nxt=ORDER[len(hills)]
         if nxt in prices:
@@ -59,9 +67,9 @@ def sim(after, rng, PRICES, NEED):
     return res
 
 import statistics
-def stat(after, prices, need):
+def stat(after, prices, need, quick=None):
     rng = random.Random(7)
-    r = [sim(after, rng, prices, need) for _ in range(3000)]
+    r = [sim(after, rng, prices, need, quick) for _ in range(3000)]
     out = []
     for h in ('K95', 'K125', 'K200'):
         v = [x[h] for x in r if h in x]
@@ -71,3 +79,10 @@ def stat(after, prices, need):
 print("v6 (bez etapów 1–3), ceny 1500/6000/20000:        ", stat(False, {'K95':1500,'K125':6000,'K200':20000}, {}))
 print("etapy 1–3, stare ceny, bez wyzwań:                ", stat(True, {'K95':1500,'K125':6000,'K200':20000}, {}))
 print("PO (etap 4): ceny 2500/9000/25000 + wyzwania 3/5/8:", stat(True, {'K95':2500,'K125':9000,'K200':25000}, {'K95':3,'K125':5,'K200':8}))
+
+# etap 5: gracz, który skacze wyłącznie szybkie konkursy (najgorszy przypadek dla ekonomii)
+P4=({'K95':2500,'K125':9000,'K200':25000}, {'K95':3,'K125':5,'K200':8})
+print("etap 5 przed poprawką: tylko szybkie konkursy, 400/250/…, bez limitu: ",
+      stat(True, *P4, dict(prizes=[400,250,180,120,90,70,55,45,35,25], per_hour=None)))
+print("etap 5 po poprawce: tylko szybkie konkursy, 150/100/…, 5 na godzinę:  ",
+      stat(True, *P4, dict(prizes=[150,100,70,40,30,25,20,15,10,10], per_hour=5)))

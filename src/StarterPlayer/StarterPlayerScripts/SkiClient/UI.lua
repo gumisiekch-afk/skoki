@@ -239,12 +239,22 @@ local function refreshHills()
 		}, { corner(12), stroke(Color3.fromRGB(200, 120, 255), 2) })
 		label({
 			Parent = qc, Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, -32, 0, 30),
-			Text = "🏁 SZYBKI KONKURS – ty + 9 rywali, 2 serie, nagroda za miejsce", TextSize = 20, Font = Enum.Font.GothamBlack,
+			Text = "🏁 SZYBKI KONKURS – ty + 9 rywali, 2 serie, nagroda za miejsce (5 na godzinę)", TextSize = 18, Font = Enum.Font.GothamBlack,
 			TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6,
 		})
 		local row = new("Frame", {
 			Parent = qc, Position = UDim2.fromOffset(16, 40), Size = UDim2.new(1, -32, 0, 48), BackgroundTransparency = 1, ZIndex = 6,
 		}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) })
+		-- trwający konkurs (np. po zamknięciu okna wyniku) – wróć do tabeli
+		if refs.quickActive then
+			button("↩ WRÓĆ DO KONKURSU", C.green, {
+				Parent = row, Size = UDim2.fromOffset(230, 48), TextSize = 18, LayoutOrder = -1, ZIndex = 7,
+			}, function()
+				if callbacks and callbacks.onQuick then
+					callbacks.onQuick("resume")
+				end
+			end)
+		end
 		for _, hill in ipairs(Config.Hills) do
 			if state.Hills[hill.Id] then
 				button("K-" .. hill.K, Color3.fromRGB(150, 70, 210), {
@@ -311,6 +321,7 @@ local function refreshHills()
 		end
 	end
 end
+refs.refreshHills = refreshHills
 
 ---------------------------------------------------------------------
 -- SKLEP ZE SPRZĘTEM
@@ -992,8 +1003,20 @@ function UI.ShowQuick(snap)
 		if not ch:IsA("UIListLayout") then ch:Destroy() end
 	end
 	local hill = Config.HillsById[snap.HillId]
-	refs.quickTitle.Text = string.format("🏁 Szybki konkurs – %s K-%d  •  %s", hill and hill.Name or "", hill and hill.K or 0,
-		snap.Finished and "WYNIKI KOŃCOWE" or (snap.Round == 1 and "1. seria" or "seria finałowa"))
+	local wasActive = refs.quickActive
+	refs.quickActive = not snap.Finished
+	if wasActive ~= refs.quickActive and refs.refreshHills then
+		refs.refreshHills()
+	end
+	local prizeInfo
+	if snap.Paid == false then
+		prizeInfo = string.format("towarzyski – nagrody znów za %d min", snap.ResetMin or 60)
+	elseif snap.PaidLeft then
+		prizeInfo = string.format("z nagrodą (zostało %d/h)", snap.PaidLeft)
+	end
+	refs.quickTitle.Text = string.format("🏁 %s K-%d  •  %s%s", hill and hill.Name or "", hill and hill.K or 0,
+		snap.Finished and "WYNIKI KOŃCOWE" or (snap.Round == 1 and "1. seria" or "seria finałowa"),
+		prizeInfo and ("  •  " .. prizeInfo) or "")
 	for i, r in ipairs(snap.Results or {}) do
 		local row = new("Frame", {
 			Parent = c, Size = UDim2.new(1, -10, 0, 40), LayoutOrder = i, ZIndex = 5,
