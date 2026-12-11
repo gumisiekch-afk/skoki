@@ -241,9 +241,41 @@ Config.Categories = {
 	{ Id = "wax", Name = "Smary", Desc = "Większa prędkość na rozbiegu" },
 	{ Id = "boots", Name = "Buty", Desc = "Stabilniejszy lot" },
 	{ Id = "helmet", Name = "Kaski", Desc = "Aerodynamika i wygląd" },
+	-- kosmetyka (etap 6): tylko wygląd, bez wpływu na odległość; widoczna dla innych graczy
+	{ Id = "trail", Name = "Smugi", Desc = "Kolorowa smuga w locie" },
+	{ Id = "landfx", Name = "Lądowanie", Desc = "Efekt przy lądowaniu" },
+	{ Id = "celebrate", Name = "Cieszynki", Desc = "Radość po skoku" },
+	{ Id = "goggles", Name = "Gogle", Desc = "Kolor gogli" },
 }
 
 Config.Items = {
+	-- KOSMETYKA – tylko wygląd (Cosmetic = true, brak pól wpływających na fizykę)
+	{ Id = "trail_none", Category = "trail", Cosmetic = true, Name = "Bez smugi", Price = 0, Desc = "Klasycznie, bez smugi" },
+	{ Id = "trail_white", Category = "trail", Cosmetic = true, Name = "Smuga Śnieżna", Price = 500, Color = Color3.fromRGB(245, 248, 255), Desc = "Biała smuga w locie" },
+	{ Id = "trail_red", Category = "trail", Cosmetic = true, Name = "Smuga Ognista", Price = 800, Color = Color3.fromRGB(255, 70, 40), Color2 = Color3.fromRGB(255, 200, 40), Desc = "Czerwono-złota smuga" },
+	{ Id = "trail_blue", Category = "trail", Cosmetic = true, Name = "Smuga Lodowa", Price = 800, Color = Color3.fromRGB(80, 170, 255), Color2 = Color3.fromRGB(200, 240, 255), Desc = "Lodowo-niebieska smuga" },
+	{ Id = "trail_flag", Category = "trail", Cosmetic = true, Name = "Smuga Biało-Czerwona", Price = 1500, Color = Color3.fromRGB(255, 255, 255), Color2 = Color3.fromRGB(220, 25, 40), Desc = "W barwach narodowych" },
+	{ Id = "trail_gold", Category = "trail", Cosmetic = true, Name = "Smuga Złota", Price = 3000, Color = Color3.fromRGB(255, 210, 60), Color2 = Color3.fromRGB(255, 255, 200), Desc = "Błyszcząca złota smuga" },
+	{ Id = "trail_rainbow", Category = "trail", Cosmetic = true, RobuxOnly = true, Name = "Smuga Tęczowa (Premium)", Price = 0, Rainbow = true, Desc = "Tęcza za skoczkiem" },
+
+	{ Id = "landfx_none", Category = "landfx", Cosmetic = true, Name = "Zwykły śnieg", Price = 0, Desc = "Śnieg spod nart" },
+	{ Id = "landfx_burst", Category = "landfx", Cosmetic = true, Name = "Śnieżny wybuch", Price = 700, Color = Color3.fromRGB(240, 248, 255), Desc = "Duża chmura śniegu" },
+	{ Id = "landfx_color", Category = "landfx", Cosmetic = true, Name = "Kolorowy pył", Price = 1200, Rainbow = true, Desc = "Kolorowa chmura przy lądowaniu" },
+	{ Id = "landfx_sparks", Category = "landfx", Cosmetic = true, Name = "Złote iskry", Price = 2000, Color = Color3.fromRGB(255, 200, 80), Sparks = true, Desc = "Snop złotych iskier" },
+	{ Id = "landfx_fireworks", Category = "landfx", Cosmetic = true, RobuxOnly = true, Name = "Fajerwerki (Premium)", Price = 0, Fireworks = true, Desc = "Wybuch fajerwerków nad skoczkiem" },
+
+	{ Id = "cel_none", Category = "celebrate", Cosmetic = true, Name = "Machanie", Price = 0, Emoji = "👋", Desc = "Pomachaj kibicom" },
+	{ Id = "cel_victory", Category = "celebrate", Cosmetic = true, Name = "Zwycięstwo", Price = 600, Emoji = "✌", Desc = "Ręce w górę!" },
+	{ Id = "cel_muscle", Category = "celebrate", Cosmetic = true, Name = "Siłacz", Price = 1000, Emoji = "💪", Desc = "Pokaż mięśnie" },
+	{ Id = "cel_eagle", Category = "celebrate", Cosmetic = true, Name = "Orzeł", Price = 1500, Emoji = "🦅", Desc = "Rozłożone skrzydła" },
+	{ Id = "cel_dance", Category = "celebrate", Cosmetic = true, RobuxOnly = true, Name = "Taniec (Premium)", Price = 0, Emoji = "🕺", Desc = "Taniec radości na wybiegu" },
+
+	{ Id = "gog_0", Category = "goggles", Cosmetic = true, Name = "Gogle Przyciemniane", Price = 0, Color = Color3.fromRGB(20, 25, 35), Desc = "Klasyczne gogle" },
+	{ Id = "gog_orange", Category = "goggles", Cosmetic = true, Name = "Gogle Pomarańczowe", Price = 400, Color = Color3.fromRGB(255, 130, 20), Desc = "Pomarańczowa szyba" },
+	{ Id = "gog_blue", Category = "goggles", Cosmetic = true, Name = "Gogle Niebieskie", Price = 400, Color = Color3.fromRGB(40, 140, 255), Desc = "Niebieska szyba" },
+	{ Id = "gog_pink", Category = "goggles", Cosmetic = true, Name = "Gogle Różowe", Price = 400, Color = Color3.fromRGB(255, 90, 190), Desc = "Różowa szyba" },
+	{ Id = "gog_mirror", Category = "goggles", Cosmetic = true, Name = "Gogle Lustrzane", Price = 1500, Color = Color3.fromRGB(200, 220, 255), Mirror = true, Desc = "Lustrzana szyba" },
+
 	-- NARTY (fikcyjne marki; Lift = siła nośna, SkiStability = stabilność, Length = długość w m, Color2 = pasek)
 	{ Id = "skis_0", Category = "skis", Name = "Narty Treningowe", Price = 0, Lift = 0.00, Length = 2.3, Color = Color3.fromRGB(200, 200, 205), Color2 = Color3.fromRGB(90, 90, 100) },
 	{ Id = "skis_1", Category = "skis", Name = "Falco Sport", Price = 900, Lift = 0.01, Length = 2.4, Color = Color3.fromRGB(40, 120, 220), Color2 = Color3.fromRGB(245, 245, 245) },
@@ -313,6 +345,10 @@ for _, it in ipairs(Config.Items) do
 end
 
 Config.DefaultEquipped = {
+	trail = "trail_none",
+	landfx = "landfx_none",
+	celebrate = "cel_none",
+	goggles = "gog_0",
 	skis = "skis_0",
 	suit = "suit_0",
 	wax = "wax_0",
@@ -435,6 +471,10 @@ Config.Products = {
 	{ Key = "item_suit_galaxy", Id = 0, Item = "suit_galaxy", Name = "Kombinezon Galaktyka", Hint = "ok. 149 R$" },
 	{ Key = "item_skis_kometa", Id = 0, Item = "skis_kometa", Name = "Narty Kometa Neon", Hint = "ok. 199 R$" },
 	{ Key = "item_helmet_crystal", Id = 0, Item = "helmet_crystal", Name = "Kask Kryształ", Hint = "ok. 99 R$" },
+	-- kosmetyka premium (etap 6) – tylko wygląd
+	{ Key = "item_trail_rainbow", Id = 0, Item = "trail_rainbow", Name = "Smuga Tęczowa", Hint = "ok. 79 R$" },
+	{ Key = "item_landfx_fireworks", Id = 0, Item = "landfx_fireworks", Name = "Fajerwerki przy lądowaniu", Hint = "ok. 99 R$" },
+	{ Key = "item_cel_dance", Id = 0, Item = "cel_dance", Name = "Cieszynka: Taniec", Hint = "ok. 59 R$" },
 }
 
 Config.ProductByItem = {}
@@ -1077,6 +1117,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PhysicsService = game:GetService("PhysicsService")
 local HttpService = game:GetService("HttpService")
 local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local CollectionService = game:GetService("CollectionService")
 
@@ -1139,6 +1180,7 @@ local ClaimDaily = rf("ClaimDaily")
 local UpgradeSkill = rf("UpgradeSkill")
 local SetSetting = rf("SetSetting")
 local QuickStart = rf("QuickStart")
+local JumpFx = re("JumpFx")
 local OpenTrainer = re("OpenTrainer")
 local OpenUI = re("OpenUI")
 local TourUpdate = re("TourUpdate")
@@ -1351,9 +1393,138 @@ function refreshGear(player)
 				p.Color = helmet and helmet.Color2 or Color3.fromRGB(40, 40, 45)
 			elseif p.Name == "ButPasek" then
 				p.Color = skis and (skis.Color2 or skis.Color) or Color3.fromRGB(220, 35, 45)
+			elseif p.Name == "KaskSzyba" then
+				-- gogle (kosmetyka)
+				local gog = Config.ItemsById[data.Equipped.goggles or "gog_0"]
+				p.Color = gog and gog.Color or Color3.fromRGB(20, 25, 35)
+				p.Material = (gog and gog.Mirror) and Enum.Material.Foil or Enum.Material.Glass
+				p.Reflectance = (gog and gog.Mirror) and 0.6 or 0
 			end
 		end
 	end
+end
+
+---------------------------------------------------------------------
+-- KOSMETYKA: smuga w locie, efekt lądowania, emotka cieszynki (widoczne dla wszystkich)
+---------------------------------------------------------------------
+local function rainbowSeq()
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 60, 60)), ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 210, 50)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(70, 230, 110)), ColorSequenceKeypoint.new(0.75, Color3.fromRGB(70, 150, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(230, 90, 255)),
+	})
+end
+
+local function getTrail(player)
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp then return nil end
+	local trail = hrp:FindFirstChild("SmugaLotu")
+	if not trail then
+		local a0 = Instance.new("Attachment")
+		a0.Name = "SmugaA"
+		a0.Position = Vector3.new(0, 1.1, 0)
+		a0.Parent = hrp
+		local a1 = Instance.new("Attachment")
+		a1.Name = "SmugaB"
+		a1.Position = Vector3.new(0, -1.1, 0)
+		a1.Parent = hrp
+		trail = Instance.new("Trail")
+		trail.Name = "SmugaLotu"
+		trail.Attachment0 = a0
+		trail.Attachment1 = a1
+		trail.Lifetime = 0.7
+		trail.MinLength = 0.2
+		trail.LightEmission = 0.5
+		trail.FaceCamera = true
+		trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
+		trail.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.2) })
+		trail.Enabled = false
+		trail.Parent = hrp
+	end
+	return trail
+end
+
+local function setTrail(player, on)
+	local data = DataManager.Get(player)
+	local item = data and Config.ItemsById[data.Equipped.trail or "trail_none"]
+	local trail = getTrail(player)
+	if not trail then return end
+	if not on or not item or item.Id == "trail_none" then
+		trail.Enabled = false
+		return
+	end
+	trail.Color = item.Rainbow and rainbowSeq() or ColorSequence.new(item.Color, item.Color2 or item.Color)
+	trail.Enabled = true
+end
+
+local function landingFx(player)
+	local data = DataManager.Get(player)
+	local item = data and Config.ItemsById[data.Equipped.landfx or "landfx_none"]
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not item or item.Id == "landfx_none" or not hrp then return end
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Transparency = 1
+	p.Size = Vector3.new(1, 1, 1)
+	p.CFrame = CFrame.new(hrp.Position)
+	p.Parent = workspace
+	local e = Instance.new("ParticleEmitter")
+	e.Rate = 0
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Rotation = NumberRange.new(0, 360)
+	if item.Sparks or item.Fireworks then
+		e.Speed = NumberRange.new(18, 34)
+		e.Lifetime = NumberRange.new(0.6, 1.4)
+		e.Acceleration = Vector3.new(0, -20, 0)
+		e.LightEmission = 1
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 0) })
+		e.Color = item.Fireworks and rainbowSeq() or ColorSequence.new(item.Color, Color3.new(1, 1, 1))
+		if item.Fireworks then
+			p.CFrame = CFrame.new(hrp.Position + Vector3.new(0, 18, 0))
+		end
+	else
+		e.Speed = NumberRange.new(6, 16)
+		e.Lifetime = NumberRange.new(1, 2)
+		e.Drag = 1.5
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2), NumberSequenceKeypoint.new(1, 6) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+		e.Color = item.Rainbow and rainbowSeq() or ColorSequence.new(item.Color or Color3.new(1, 1, 1))
+	end
+	e.Parent = p
+	e:Emit(item.Fireworks and 160 or 90)
+	if item.Fireworks then
+		task.delay(0.5, function() if e.Parent then e:Emit(140) end end)
+	end
+	Debris:AddItem(p, 3)
+end
+
+local function celebrateFx(player)
+	local data = DataManager.Get(player)
+	local item = data and Config.ItemsById[data.Equipped.celebrate or "cel_none"]
+	local char = player.Character
+	local head = char and char:FindFirstChild("Head")
+	if not item or not head then return end
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Cieszynka"
+	bb.Size = UDim2.fromOffset(90, 90)
+	bb.StudsOffset = Vector3.new(0, 3, 0)
+	bb.AlwaysOnTop = true
+	bb.MaxDistance = 150
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.fromScale(1, 1)
+	l.BackgroundTransparency = 1
+	l.TextScaled = true
+	l.Text = item.Emoji or "👋"
+	l.Parent = bb
+	bb.Parent = head
+	TweenService:Create(bb, TweenInfo.new(2.2, Enum.EasingStyle.Quad), { StudsOffset = Vector3.new(0, 6, 0) }):Play()
+	TweenService:Create(l, TweenInfo.new(2.2), { TextTransparency = 1 }):Play()
+	Debris:AddItem(bb, 2.4)
 end
 
 local function setGearVisible(player, visible)
@@ -1776,7 +1947,28 @@ StartJump.OnServerInvoke = function(player, hillId, mode)
 	}
 end
 
+local fxThrottle = {}
+Players.PlayerRemoving:Connect(function(player)
+	fxThrottle[player] = nil
+end)
+JumpFx.OnServerEvent:Connect(function(player, kind, on)
+	local now = os.clock()
+	local key = tostring(kind)
+	fxThrottle[player] = fxThrottle[player] or {}
+	if now - (fxThrottle[player][key] or 0) < 0.5 then return end
+	fxThrottle[player][key] = now
+	-- tylko w trakcie skoku (albo tuż po nim – cieszynka na wybiegu)
+	if kind == "trail" then
+		if sessions[player] then setTrail(player, on == true) end
+	elseif kind == "land" then
+		if sessions[player] then landingFx(player) end
+	elseif kind == "celebrate" then
+		if ending[player] then celebrateFx(player) end
+	end
+end)
+
 JumpEnded.OnServerEvent:Connect(function(player)
+	setTrail(player, false)
 	if sessions[player] then return end
 	ending[player] = nil
 	setGearVisible(player, false)
@@ -1785,6 +1977,7 @@ end)
 
 CancelJump.OnServerInvoke = function(player)
 	sessions[player] = nil
+	setTrail(player, false)
 	setGearVisible(player, false)
 	applySuit(player, false)
 	return true
@@ -6633,6 +6826,10 @@ local function land(jr, hy, th)
 		if cloud then cloud:Emit(math.floor((landing == "fall" and 40 or 22) * power)) end
 	end
 	Sfx.Play("Landing", math.clamp(0.45 + vperp * 0.12, 0.45, 1.25), landing == "fall" and 0.7 or 0.9)
+	remotes.JumpFx:FireServer("trail", false)
+	if landing ~= "fall" then
+		remotes.JumpFx:FireServer("land")
+	end
 	-- kibice: im dalej za punktem K, tym głośniej
 	if landing ~= "fall" then
 		local rel = (jr.distance or 0) / jr.profile.Hill.K
@@ -6710,6 +6907,8 @@ local function step(jr, dt)
 			jr.alpha = 45
 			jr.phase = "flight"
 			jr.phaseT = 0
+			-- smuga (kosmetyka) – włączana przez serwer, widoczna dla wszystkich
+			remotes.JumpFx:FireServer("trail", true)
 		end
 
 	elseif jr.phase == "flight" then
@@ -7034,8 +7233,24 @@ local function render(jr, dt)
 				setPose(jr, tele and "telemark" or "land", 5, dt)
 				pitch = lerp(0.3 + 0.25 * impact, 0.22, math.clamp((lt - 0.14) / 1.0, 0, 1))
 			elseif jr.stopped and jr.stopT and lt - jr.stopT > 0.5 then
-				-- po zatrzymaniu: radość, machanie albo zawód
-				if mood == "great" then
+				-- po zatrzymaniu: radość, machanie albo zawód (cieszynka z kosmetyki)
+				local cel = jr.celebrateId or "cel_none"
+				if (mood == "great" or mood == "good") and not jr.celebrated then
+					jr.celebrated = true
+					remotes.JumpFx:FireServer("celebrate")
+				end
+				if (mood == "great" or mood == "good") and cel ~= "cel_none" then
+					local fast = math.floor(os.clock() / 0.3) % 2 == 0
+					if cel == "cel_victory" then
+						setPose(jr, flip and "celebrate2" or "celebrate", 6, dt)
+					elseif cel == "cel_muscle" then
+						setPose(jr, flip and "muscle" or "muscle2", 6, dt)
+					elseif cel == "cel_eagle" then
+						setPose(jr, "eagle", 5, dt)
+					else
+						setPose(jr, fast and "dance1" or "dance2", 9, dt)
+					end
+				elseif mood == "great" then
 					setPose(jr, flip and "celebrate" or "celebrate2", 6, dt)
 				elseif mood == "good" then
 					setPose(jr, flip and "wave" or "wave2", 6, dt)
@@ -7432,6 +7647,9 @@ function JC.Start(hillId, mode)
 		redT = 1.2 + math.random() * 1.6,
 		windWait = windy and (2 + math.random() * 1.5) or (math.random() < 0.2 and 1.5 + math.random() or 0),
 	}
+	-- wybrana cieszynka (kosmetyka) – pozy widzi skaczący, emotkę nad głową wszyscy
+	local st = UI.GetState and UI.GetState()
+	jr.celebrateId = st and st.Equipped and st.Equipped.celebrate or "cel_none"
 	-- tytuł nad głową (⭐ poziom) chowamy u siebie na czas skoku, żeby nie zasłaniał ujęć
 	local head = char:FindFirstChild("Head")
 	jr.titleBB = head and head:FindFirstChild("TytulGracza")
@@ -7652,6 +7870,32 @@ Poses.Library = {
 		Waist = A(-0.2), Neck = A(-0.45),
 		LeftHip = A(0.2), RightHip = A(0.2), LeftKnee = A(-0.3), RightKnee = A(-0.3),
 		LeftShoulder = A(0.05, 0, -0.08), RightShoulder = A(0.05, 0, 0.08),
+	},
+	-- cieszynki (kosmetyka)
+	muscle = {
+		Waist = A(0.05), Neck = A(0.15),
+		LeftHip = A(0.1, 0, -0.12), RightHip = A(0.1, 0, 0.12), LeftKnee = A(-0.15), RightKnee = A(-0.15),
+		LeftShoulder = A(0, 0, -1.5), RightShoulder = A(0, 0, 1.5), LeftElbow = A(1.6), RightElbow = A(1.6),
+	},
+	muscle2 = {
+		Waist = A(0.1), Neck = A(0.25),
+		LeftHip = A(0.1, 0, -0.12), RightHip = A(0.1, 0, 0.12), LeftKnee = A(-0.15), RightKnee = A(-0.15),
+		LeftShoulder = A(0, 0, -1.4), RightShoulder = A(0, 0, 1.4), LeftElbow = A(2.0), RightElbow = A(2.0),
+	},
+	eagle = {
+		Waist = A(0.1), Neck = A(0.35),
+		LeftHip = A(0.05, 0, -0.08), RightHip = A(0.05, 0, 0.08),
+		LeftShoulder = A(0, 0, -1.55), RightShoulder = A(0, 0, 1.55),
+	},
+	dance1 = {
+		Waist = A(0, 0.35, 0.12), Neck = A(0.1, -0.2, 0),
+		LeftHip = A(0.5), RightHip = A(-0.1), LeftKnee = A(-0.8), RightKnee = A(-0.1),
+		LeftShoulder = A(2.4, 0, -0.4), RightShoulder = A(0.3, 0, 0.5), LeftElbow = A(0.4), RightElbow = A(1.2),
+	},
+	dance2 = {
+		Waist = A(0, -0.35, -0.12), Neck = A(0.1, 0.2, 0),
+		LeftHip = A(-0.1), RightHip = A(0.5), LeftKnee = A(-0.1), RightKnee = A(-0.8),
+		LeftShoulder = A(0.3, 0, -0.5), RightShoulder = A(2.4, 0, 0.4), LeftElbow = A(1.2), RightElbow = A(0.4),
 	},
 	celebrate2 = {
 		Waist = A(0.15), Neck = A(0.35),
@@ -8493,7 +8737,7 @@ local function statText(item)
 	elseif item.Stability then
 		return item.Stability > 0 and string.format("+%d%% stabilności w locie", math.floor(item.Stability * 100 + 0.5)) or "Podstawowe buty"
 	end
-	return "Kosmetyczny"
+	return (item.Desc or "Kosmetyczny") .. "\n✨ tylko wygląd"
 end
 
 local function refreshShop()
@@ -9665,7 +9909,11 @@ local function buildMenus()
 
 	-- sklep
 	local _, sc = makeModal("Shop", 860, 520, "Sklep ze sprzętem")
-	local tabs = new("Frame", { Parent = sc, Size = UDim2.new(0, 170, 1, 0), BackgroundTransparency = 1, ZIndex = 5 }, {
+	-- zakładki przewijane (z kosmetyką jest ich 9)
+	local tabs = new("ScrollingFrame", {
+		Parent = sc, Size = UDim2.new(0, 178, 1, 0), BackgroundTransparency = 1, ZIndex = 5, BorderSizePixel = 0,
+		ScrollBarThickness = 6, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
+	}, {
 		new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
 	refs.shopTabs = {}

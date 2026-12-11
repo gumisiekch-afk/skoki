@@ -977,6 +977,10 @@ local function land(jr, hy, th)
 		if cloud then cloud:Emit(math.floor((landing == "fall" and 40 or 22) * power)) end
 	end
 	Sfx.Play("Landing", math.clamp(0.45 + vperp * 0.12, 0.45, 1.25), landing == "fall" and 0.7 or 0.9)
+	remotes.JumpFx:FireServer("trail", false)
+	if landing ~= "fall" then
+		remotes.JumpFx:FireServer("land")
+	end
 	-- kibice: im dalej za punktem K, tym głośniej
 	if landing ~= "fall" then
 		local rel = (jr.distance or 0) / jr.profile.Hill.K
@@ -1054,6 +1058,8 @@ local function step(jr, dt)
 			jr.alpha = 45
 			jr.phase = "flight"
 			jr.phaseT = 0
+			-- smuga (kosmetyka) – włączana przez serwer, widoczna dla wszystkich
+			remotes.JumpFx:FireServer("trail", true)
 		end
 
 	elseif jr.phase == "flight" then
@@ -1378,8 +1384,24 @@ local function render(jr, dt)
 				setPose(jr, tele and "telemark" or "land", 5, dt)
 				pitch = lerp(0.3 + 0.25 * impact, 0.22, math.clamp((lt - 0.14) / 1.0, 0, 1))
 			elseif jr.stopped and jr.stopT and lt - jr.stopT > 0.5 then
-				-- po zatrzymaniu: radość, machanie albo zawód
-				if mood == "great" then
+				-- po zatrzymaniu: radość, machanie albo zawód (cieszynka z kosmetyki)
+				local cel = jr.celebrateId or "cel_none"
+				if (mood == "great" or mood == "good") and not jr.celebrated then
+					jr.celebrated = true
+					remotes.JumpFx:FireServer("celebrate")
+				end
+				if (mood == "great" or mood == "good") and cel ~= "cel_none" then
+					local fast = math.floor(os.clock() / 0.3) % 2 == 0
+					if cel == "cel_victory" then
+						setPose(jr, flip and "celebrate2" or "celebrate", 6, dt)
+					elseif cel == "cel_muscle" then
+						setPose(jr, flip and "muscle" or "muscle2", 6, dt)
+					elseif cel == "cel_eagle" then
+						setPose(jr, "eagle", 5, dt)
+					else
+						setPose(jr, fast and "dance1" or "dance2", 9, dt)
+					end
+				elseif mood == "great" then
 					setPose(jr, flip and "celebrate" or "celebrate2", 6, dt)
 				elseif mood == "good" then
 					setPose(jr, flip and "wave" or "wave2", 6, dt)
@@ -1776,6 +1798,9 @@ function JC.Start(hillId, mode)
 		redT = 1.2 + math.random() * 1.6,
 		windWait = windy and (2 + math.random() * 1.5) or (math.random() < 0.2 and 1.5 + math.random() or 0),
 	}
+	-- wybrana cieszynka (kosmetyka) – pozy widzi skaczący, emotkę nad głową wszyscy
+	local st = UI.GetState and UI.GetState()
+	jr.celebrateId = st and st.Equipped and st.Equipped.celebrate or "cel_none"
 	-- tytuł nad głową (⭐ poziom) chowamy u siebie na czas skoku, żeby nie zasłaniał ujęć
 	local head = char:FindFirstChild("Head")
 	jr.titleBB = head and head:FindFirstChild("TytulGracza")

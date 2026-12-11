@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PhysicsService = game:GetService("PhysicsService")
 local HttpService = game:GetService("HttpService")
 local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local CollectionService = game:GetService("CollectionService")
 
@@ -72,6 +73,7 @@ local ClaimDaily = rf("ClaimDaily")
 local UpgradeSkill = rf("UpgradeSkill")
 local SetSetting = rf("SetSetting")
 local QuickStart = rf("QuickStart")
+local JumpFx = re("JumpFx")
 local OpenTrainer = re("OpenTrainer")
 local OpenUI = re("OpenUI")
 local TourUpdate = re("TourUpdate")
@@ -284,9 +286,138 @@ function refreshGear(player)
 				p.Color = helmet and helmet.Color2 or Color3.fromRGB(40, 40, 45)
 			elseif p.Name == "ButPasek" then
 				p.Color = skis and (skis.Color2 or skis.Color) or Color3.fromRGB(220, 35, 45)
+			elseif p.Name == "KaskSzyba" then
+				-- gogle (kosmetyka)
+				local gog = Config.ItemsById[data.Equipped.goggles or "gog_0"]
+				p.Color = gog and gog.Color or Color3.fromRGB(20, 25, 35)
+				p.Material = (gog and gog.Mirror) and Enum.Material.Foil or Enum.Material.Glass
+				p.Reflectance = (gog and gog.Mirror) and 0.6 or 0
 			end
 		end
 	end
+end
+
+---------------------------------------------------------------------
+-- KOSMETYKA: smuga w locie, efekt lądowania, emotka cieszynki (widoczne dla wszystkich)
+---------------------------------------------------------------------
+local function rainbowSeq()
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 60, 60)), ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 210, 50)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(70, 230, 110)), ColorSequenceKeypoint.new(0.75, Color3.fromRGB(70, 150, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(230, 90, 255)),
+	})
+end
+
+local function getTrail(player)
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp then return nil end
+	local trail = hrp:FindFirstChild("SmugaLotu")
+	if not trail then
+		local a0 = Instance.new("Attachment")
+		a0.Name = "SmugaA"
+		a0.Position = Vector3.new(0, 1.1, 0)
+		a0.Parent = hrp
+		local a1 = Instance.new("Attachment")
+		a1.Name = "SmugaB"
+		a1.Position = Vector3.new(0, -1.1, 0)
+		a1.Parent = hrp
+		trail = Instance.new("Trail")
+		trail.Name = "SmugaLotu"
+		trail.Attachment0 = a0
+		trail.Attachment1 = a1
+		trail.Lifetime = 0.7
+		trail.MinLength = 0.2
+		trail.LightEmission = 0.5
+		trail.FaceCamera = true
+		trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
+		trail.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.2) })
+		trail.Enabled = false
+		trail.Parent = hrp
+	end
+	return trail
+end
+
+local function setTrail(player, on)
+	local data = DataManager.Get(player)
+	local item = data and Config.ItemsById[data.Equipped.trail or "trail_none"]
+	local trail = getTrail(player)
+	if not trail then return end
+	if not on or not item or item.Id == "trail_none" then
+		trail.Enabled = false
+		return
+	end
+	trail.Color = item.Rainbow and rainbowSeq() or ColorSequence.new(item.Color, item.Color2 or item.Color)
+	trail.Enabled = true
+end
+
+local function landingFx(player)
+	local data = DataManager.Get(player)
+	local item = data and Config.ItemsById[data.Equipped.landfx or "landfx_none"]
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not item or item.Id == "landfx_none" or not hrp then return end
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Transparency = 1
+	p.Size = Vector3.new(1, 1, 1)
+	p.CFrame = CFrame.new(hrp.Position)
+	p.Parent = workspace
+	local e = Instance.new("ParticleEmitter")
+	e.Rate = 0
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Rotation = NumberRange.new(0, 360)
+	if item.Sparks or item.Fireworks then
+		e.Speed = NumberRange.new(18, 34)
+		e.Lifetime = NumberRange.new(0.6, 1.4)
+		e.Acceleration = Vector3.new(0, -20, 0)
+		e.LightEmission = 1
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 0) })
+		e.Color = item.Fireworks and rainbowSeq() or ColorSequence.new(item.Color, Color3.new(1, 1, 1))
+		if item.Fireworks then
+			p.CFrame = CFrame.new(hrp.Position + Vector3.new(0, 18, 0))
+		end
+	else
+		e.Speed = NumberRange.new(6, 16)
+		e.Lifetime = NumberRange.new(1, 2)
+		e.Drag = 1.5
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2), NumberSequenceKeypoint.new(1, 6) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+		e.Color = item.Rainbow and rainbowSeq() or ColorSequence.new(item.Color or Color3.new(1, 1, 1))
+	end
+	e.Parent = p
+	e:Emit(item.Fireworks and 160 or 90)
+	if item.Fireworks then
+		task.delay(0.5, function() if e.Parent then e:Emit(140) end end)
+	end
+	Debris:AddItem(p, 3)
+end
+
+local function celebrateFx(player)
+	local data = DataManager.Get(player)
+	local item = data and Config.ItemsById[data.Equipped.celebrate or "cel_none"]
+	local char = player.Character
+	local head = char and char:FindFirstChild("Head")
+	if not item or not head then return end
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Cieszynka"
+	bb.Size = UDim2.fromOffset(90, 90)
+	bb.StudsOffset = Vector3.new(0, 3, 0)
+	bb.AlwaysOnTop = true
+	bb.MaxDistance = 150
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.fromScale(1, 1)
+	l.BackgroundTransparency = 1
+	l.TextScaled = true
+	l.Text = item.Emoji or "👋"
+	l.Parent = bb
+	bb.Parent = head
+	TweenService:Create(bb, TweenInfo.new(2.2, Enum.EasingStyle.Quad), { StudsOffset = Vector3.new(0, 6, 0) }):Play()
+	TweenService:Create(l, TweenInfo.new(2.2), { TextTransparency = 1 }):Play()
+	Debris:AddItem(bb, 2.4)
 end
 
 local function setGearVisible(player, visible)
@@ -709,7 +840,28 @@ StartJump.OnServerInvoke = function(player, hillId, mode)
 	}
 end
 
+local fxThrottle = {}
+Players.PlayerRemoving:Connect(function(player)
+	fxThrottle[player] = nil
+end)
+JumpFx.OnServerEvent:Connect(function(player, kind, on)
+	local now = os.clock()
+	local key = tostring(kind)
+	fxThrottle[player] = fxThrottle[player] or {}
+	if now - (fxThrottle[player][key] or 0) < 0.5 then return end
+	fxThrottle[player][key] = now
+	-- tylko w trakcie skoku (albo tuż po nim – cieszynka na wybiegu)
+	if kind == "trail" then
+		if sessions[player] then setTrail(player, on == true) end
+	elseif kind == "land" then
+		if sessions[player] then landingFx(player) end
+	elseif kind == "celebrate" then
+		if ending[player] then celebrateFx(player) end
+	end
+end)
+
 JumpEnded.OnServerEvent:Connect(function(player)
+	setTrail(player, false)
 	if sessions[player] then return end
 	ending[player] = nil
 	setGearVisible(player, false)
@@ -718,6 +870,7 @@ end)
 
 CancelJump.OnServerInvoke = function(player)
 	sessions[player] = nil
+	setTrail(player, false)
 	setGearVisible(player, false)
 	applySuit(player, false)
 	return true
