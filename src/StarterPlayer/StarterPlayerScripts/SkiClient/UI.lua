@@ -332,7 +332,7 @@ local function statText(item)
 	elseif item.Stability then
 		return item.Stability > 0 and string.format("+%d%% stabilności w locie", math.floor(item.Stability * 100 + 0.5)) or "Podstawowe buty"
 	end
-	return "Kosmetyczny"
+	return (item.Desc or "Kosmetyczny") .. "\n✨ tylko wygląd"
 end
 
 local function refreshShop()
@@ -1492,7 +1492,11 @@ local function buildMenus()
 
 	-- sklep
 	local _, sc = makeModal("Shop", 860, 520, "Sklep ze sprzętem")
-	local tabs = new("Frame", { Parent = sc, Size = UDim2.new(0, 170, 1, 0), BackgroundTransparency = 1, ZIndex = 5 }, {
+	-- zakładki przewijane (z kosmetyką jest ich 9)
+	local tabs = new("ScrollingFrame", {
+		Parent = sc, Size = UDim2.new(0, 178, 1, 0), BackgroundTransparency = 1, ZIndex = 5, BorderSizePixel = 0,
+		ScrollBarThickness = 6, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
+	}, {
 		new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
 	refs.shopTabs = {}

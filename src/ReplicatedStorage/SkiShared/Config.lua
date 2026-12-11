@@ -235,9 +235,41 @@ Config.Categories = {
 	{ Id = "wax", Name = "Smary", Desc = "Większa prędkość na rozbiegu" },
 	{ Id = "boots", Name = "Buty", Desc = "Stabilniejszy lot" },
 	{ Id = "helmet", Name = "Kaski", Desc = "Aerodynamika i wygląd" },
+	-- kosmetyka (etap 6): tylko wygląd, bez wpływu na odległość; widoczna dla innych graczy
+	{ Id = "trail", Name = "Smugi", Desc = "Kolorowa smuga w locie" },
+	{ Id = "landfx", Name = "Lądowanie", Desc = "Efekt przy lądowaniu" },
+	{ Id = "celebrate", Name = "Cieszynki", Desc = "Radość po skoku" },
+	{ Id = "goggles", Name = "Gogle", Desc = "Kolor gogli" },
 }
 
 Config.Items = {
+	-- KOSMETYKA – tylko wygląd (Cosmetic = true, brak pól wpływających na fizykę)
+	{ Id = "trail_none", Category = "trail", Cosmetic = true, Name = "Bez smugi", Price = 0, Desc = "Klasycznie, bez smugi" },
+	{ Id = "trail_white", Category = "trail", Cosmetic = true, Name = "Smuga Śnieżna", Price = 500, Color = Color3.fromRGB(245, 248, 255), Desc = "Biała smuga w locie" },
+	{ Id = "trail_red", Category = "trail", Cosmetic = true, Name = "Smuga Ognista", Price = 800, Color = Color3.fromRGB(255, 70, 40), Color2 = Color3.fromRGB(255, 200, 40), Desc = "Czerwono-złota smuga" },
+	{ Id = "trail_blue", Category = "trail", Cosmetic = true, Name = "Smuga Lodowa", Price = 800, Color = Color3.fromRGB(80, 170, 255), Color2 = Color3.fromRGB(200, 240, 255), Desc = "Lodowo-niebieska smuga" },
+	{ Id = "trail_flag", Category = "trail", Cosmetic = true, Name = "Smuga Biało-Czerwona", Price = 1500, Color = Color3.fromRGB(255, 255, 255), Color2 = Color3.fromRGB(220, 25, 40), Desc = "W barwach narodowych" },
+	{ Id = "trail_gold", Category = "trail", Cosmetic = true, Name = "Smuga Złota", Price = 3000, Color = Color3.fromRGB(255, 210, 60), Color2 = Color3.fromRGB(255, 255, 200), Desc = "Błyszcząca złota smuga" },
+	{ Id = "trail_rainbow", Category = "trail", Cosmetic = true, RobuxOnly = true, Name = "Smuga Tęczowa (Premium)", Price = 0, Rainbow = true, Desc = "Tęcza za skoczkiem" },
+
+	{ Id = "landfx_none", Category = "landfx", Cosmetic = true, Name = "Zwykły śnieg", Price = 0, Desc = "Śnieg spod nart" },
+	{ Id = "landfx_burst", Category = "landfx", Cosmetic = true, Name = "Śnieżny wybuch", Price = 700, Color = Color3.fromRGB(240, 248, 255), Desc = "Duża chmura śniegu" },
+	{ Id = "landfx_color", Category = "landfx", Cosmetic = true, Name = "Kolorowy pył", Price = 1200, Rainbow = true, Desc = "Kolorowa chmura przy lądowaniu" },
+	{ Id = "landfx_sparks", Category = "landfx", Cosmetic = true, Name = "Złote iskry", Price = 2000, Color = Color3.fromRGB(255, 200, 80), Sparks = true, Desc = "Snop złotych iskier" },
+	{ Id = "landfx_fireworks", Category = "landfx", Cosmetic = true, RobuxOnly = true, Name = "Fajerwerki (Premium)", Price = 0, Fireworks = true, Desc = "Wybuch fajerwerków nad skoczkiem" },
+
+	{ Id = "cel_none", Category = "celebrate", Cosmetic = true, Name = "Machanie", Price = 0, Emoji = "👋", Desc = "Pomachaj kibicom" },
+	{ Id = "cel_victory", Category = "celebrate", Cosmetic = true, Name = "Zwycięstwo", Price = 600, Emoji = "✌", Desc = "Ręce w górę!" },
+	{ Id = "cel_muscle", Category = "celebrate", Cosmetic = true, Name = "Siłacz", Price = 1000, Emoji = "💪", Desc = "Pokaż mięśnie" },
+	{ Id = "cel_eagle", Category = "celebrate", Cosmetic = true, Name = "Orzeł", Price = 1500, Emoji = "🦅", Desc = "Rozłożone skrzydła" },
+	{ Id = "cel_dance", Category = "celebrate", Cosmetic = true, RobuxOnly = true, Name = "Taniec (Premium)", Price = 0, Emoji = "🕺", Desc = "Taniec radości na wybiegu" },
+
+	{ Id = "gog_0", Category = "goggles", Cosmetic = true, Name = "Gogle Przyciemniane", Price = 0, Color = Color3.fromRGB(20, 25, 35), Desc = "Klasyczne gogle" },
+	{ Id = "gog_orange", Category = "goggles", Cosmetic = true, Name = "Gogle Pomarańczowe", Price = 400, Color = Color3.fromRGB(255, 130, 20), Desc = "Pomarańczowa szyba" },
+	{ Id = "gog_blue", Category = "goggles", Cosmetic = true, Name = "Gogle Niebieskie", Price = 400, Color = Color3.fromRGB(40, 140, 255), Desc = "Niebieska szyba" },
+	{ Id = "gog_pink", Category = "goggles", Cosmetic = true, Name = "Gogle Różowe", Price = 400, Color = Color3.fromRGB(255, 90, 190), Desc = "Różowa szyba" },
+	{ Id = "gog_mirror", Category = "goggles", Cosmetic = true, Name = "Gogle Lustrzane", Price = 1500, Color = Color3.fromRGB(200, 220, 255), Mirror = true, Desc = "Lustrzana szyba" },
+
 	-- NARTY (fikcyjne marki; Lift = siła nośna, SkiStability = stabilność, Length = długość w m, Color2 = pasek)
 	{ Id = "skis_0", Category = "skis", Name = "Narty Treningowe", Price = 0, Lift = 0.00, Length = 2.3, Color = Color3.fromRGB(200, 200, 205), Color2 = Color3.fromRGB(90, 90, 100) },
 	{ Id = "skis_1", Category = "skis", Name = "Falco Sport", Price = 900, Lift = 0.01, Length = 2.4, Color = Color3.fromRGB(40, 120, 220), Color2 = Color3.fromRGB(245, 245, 245) },
@@ -307,6 +339,10 @@ for _, it in ipairs(Config.Items) do
 end
 
 Config.DefaultEquipped = {
+	trail = "trail_none",
+	landfx = "landfx_none",
+	celebrate = "cel_none",
+	goggles = "gog_0",
 	skis = "skis_0",
 	suit = "suit_0",
 	wax = "wax_0",
@@ -429,6 +465,10 @@ Config.Products = {
 	{ Key = "item_suit_galaxy", Id = 0, Item = "suit_galaxy", Name = "Kombinezon Galaktyka", Hint = "ok. 149 R$" },
 	{ Key = "item_skis_kometa", Id = 0, Item = "skis_kometa", Name = "Narty Kometa Neon", Hint = "ok. 199 R$" },
 	{ Key = "item_helmet_crystal", Id = 0, Item = "helmet_crystal", Name = "Kask Kryształ", Hint = "ok. 99 R$" },
+	-- kosmetyka premium (etap 6) – tylko wygląd
+	{ Key = "item_trail_rainbow", Id = 0, Item = "trail_rainbow", Name = "Smuga Tęczowa", Hint = "ok. 79 R$" },
+	{ Key = "item_landfx_fireworks", Id = 0, Item = "landfx_fireworks", Name = "Fajerwerki przy lądowaniu", Hint = "ok. 99 R$" },
+	{ Key = "item_cel_dance", Id = 0, Item = "cel_dance", Name = "Cieszynka: Taniec", Hint = "ok. 59 R$" },
 }
 
 Config.ProductByItem = {}

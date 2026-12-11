@@ -121,6 +121,32 @@ Poses.Library = {
 		LeftHip = A(0.2), RightHip = A(0.2), LeftKnee = A(-0.3), RightKnee = A(-0.3),
 		LeftShoulder = A(0.05, 0, -0.08), RightShoulder = A(0.05, 0, 0.08),
 	},
+	-- cieszynki (kosmetyka)
+	muscle = {
+		Waist = A(0.05), Neck = A(0.15),
+		LeftHip = A(0.1, 0, -0.12), RightHip = A(0.1, 0, 0.12), LeftKnee = A(-0.15), RightKnee = A(-0.15),
+		LeftShoulder = A(0, 0, -1.5), RightShoulder = A(0, 0, 1.5), LeftElbow = A(1.6), RightElbow = A(1.6),
+	},
+	muscle2 = {
+		Waist = A(0.1), Neck = A(0.25),
+		LeftHip = A(0.1, 0, -0.12), RightHip = A(0.1, 0, 0.12), LeftKnee = A(-0.15), RightKnee = A(-0.15),
+		LeftShoulder = A(0, 0, -1.4), RightShoulder = A(0, 0, 1.4), LeftElbow = A(2.0), RightElbow = A(2.0),
+	},
+	eagle = {
+		Waist = A(0.1), Neck = A(0.35),
+		LeftHip = A(0.05, 0, -0.08), RightHip = A(0.05, 0, 0.08),
+		LeftShoulder = A(0, 0, -1.55), RightShoulder = A(0, 0, 1.55),
+	},
+	dance1 = {
+		Waist = A(0, 0.35, 0.12), Neck = A(0.1, -0.2, 0),
+		LeftHip = A(0.5), RightHip = A(-0.1), LeftKnee = A(-0.8), RightKnee = A(-0.1),
+		LeftShoulder = A(2.4, 0, -0.4), RightShoulder = A(0.3, 0, 0.5), LeftElbow = A(0.4), RightElbow = A(1.2),
+	},
+	dance2 = {
+		Waist = A(0, -0.35, -0.12), Neck = A(0.1, 0.2, 0),
+		LeftHip = A(-0.1), RightHip = A(0.5), LeftKnee = A(-0.1), RightKnee = A(-0.8),
+		LeftShoulder = A(0.3, 0, -0.5), RightShoulder = A(2.4, 0, 0.4), LeftElbow = A(1.2), RightElbow = A(0.4),
+	},
 	celebrate2 = {
 		Waist = A(0.15), Neck = A(0.35),
 		LeftHip = A(0.2), RightHip = A(0.2), LeftKnee = A(-0.35), RightKnee = A(-0.35),
