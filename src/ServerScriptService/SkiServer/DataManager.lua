@@ -65,6 +65,7 @@ local function defaultProfile()
 		Podiums = 0,
 		Starts = 0,
 		TourWins = 0,
+		TutorialDone = false,
 	}
 end
 

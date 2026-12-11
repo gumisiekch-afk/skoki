@@ -537,6 +537,172 @@ local function cleanupCutscene(jr)
 	cut.effects = {}
 end
 
+
+---------------------------------------------------------------------
+-- SAMOUCZEK I PODPOWIEDZI TRYBU ŁATWEGO (duże ikony, mało tekstu)
+---------------------------------------------------------------------
+local function touchOnly()
+	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+end
+
+local function makeTutorialGui()
+	local sg = Instance.new("ScreenGui")
+	sg.Name = "Samouczek"
+	sg.ResetOnSpawn = false
+	sg.IgnoreGuiInset = true
+	sg.DisplayOrder = 12
+	local box = Instance.new("Frame")
+	box.AnchorPoint = Vector2.new(0.5, 0.5)
+	box.Position = UDim2.fromScale(0.5, 0.36)
+	box.Size = UDim2.fromOffset(560, 210)
+	box.BackgroundColor3 = Color3.fromRGB(12, 16, 28)
+	box.BackgroundTransparency = 0.25
+	box.Visible = false
+	box.Parent = sg
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 22)
+	c.Parent = box
+	local st = Instance.new("UIStroke")
+	st.Thickness = 3
+	st.Color = Color3.fromRGB(255, 210, 60)
+	st.Parent = box
+	local icon = Instance.new("TextLabel")
+	icon.BackgroundTransparency = 1
+	icon.Size = UDim2.new(1, 0, 0, 84)
+	icon.Position = UDim2.fromOffset(0, 8)
+	icon.Font = Enum.Font.GothamBlack
+	icon.TextSize = 72
+	icon.TextColor3 = Color3.new(1, 1, 1)
+	icon.Parent = box
+	local title = Instance.new("TextLabel")
+	title.BackgroundTransparency = 1
+	title.Size = UDim2.new(1, -24, 0, 52)
+	title.Position = UDim2.fromOffset(12, 94)
+	title.Font = Enum.Font.GothamBlack
+	title.TextSize = 40
+	title.TextScaled = false
+	title.TextColor3 = Color3.fromRGB(255, 220, 70)
+	title.Parent = box
+	local ts = Instance.new("UIStroke")
+	ts.Thickness = 2
+	ts.Color = Color3.fromRGB(40, 30, 0)
+	ts.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	ts.Parent = title
+	local sub = Instance.new("TextLabel")
+	sub.BackgroundTransparency = 1
+	sub.Size = UDim2.new(1, -24, 0, 52)
+	sub.Position = UDim2.fromOffset(12, 148)
+	sub.Font = Enum.Font.GothamBold
+	sub.TextSize = 22
+	sub.TextWrapped = true
+	sub.TextColor3 = Color3.fromRGB(220, 228, 245)
+	sub.Parent = box
+	local scale = Instance.new("UIScale")
+	scale.Parent = box
+	sg.Parent = player:WaitForChild("PlayerGui")
+	return { gui = sg, box = box, icon = icon, title = title, sub = sub, stroke = st, scale = scale, key = nil }
+end
+
+local function tutShow(jr, key, icon, title, sub, color)
+	local t = jr.tut
+	if not t then return end
+	if not t.box.Visible then
+		UI.JumpHud.MuteMessages(true)
+	end
+	t.box.Visible = true
+	if t.key ~= key then
+		t.key = key
+		t.icon.Text = icon
+		t.title.Text = title
+		t.sub.Text = sub or ""
+		t.title.TextColor3 = color or Color3.fromRGB(255, 220, 70)
+		t.stroke.Color = color or Color3.fromRGB(255, 210, 60)
+	end
+	-- delikatne pulsowanie, żeby przyciągało wzrok
+	t.scale.Scale = 1 + 0.05 * math.sin(os.clock() * 8)
+end
+
+local function tutHide(jr)
+	local t = jr.tut
+	if t then
+		if t.box.Visible then
+			UI.JumpHud.MuteMessages(false)
+		end
+		t.box.Visible = false
+		t.key = nil
+	end
+end
+
+-- wywoływane co klatkę: decyduje, co pokazać i czy zwolnić czas
+local function updateTutorial(jr, ph)
+	jr.timeScale = 1
+	if not jr.tut then return end
+	if jr.cut then
+		tutHide(jr)
+		return
+	end
+	local btn = touchOnly() and "przycisk SKOK" or "SPACJA"
+	local profile = jr.profile
+	if jr.tutorial then
+		if ph == "gate" then
+			if jr.sig and jr.sig.state == "green" then
+				tutShow(jr, "go", "🟢", "ZIELONE – RUSZAJ!", "Naciśnij " .. btn, Color3.fromRGB(90, 240, 120))
+			else
+				tutShow(jr, "wait", "🔴", "CZEKAJ NA ZIELONE", "Zaraz zapali się zielone światło")
+			end
+		elseif ph == "inrun" then
+			local tte = (profile.InrunLength - jr.s) / math.max(jr.v, 1)
+			-- dobre wybicie (jakość >= 0.6) mieści się w ostatnich goodT sekundach przed progiem
+			local goodT = P.IDEAL_PRESS + jr.stats.PressWindow * 0.4
+			if jr.pressTime then
+				tutShow(jr, "pressed", "👍", "SUPER!", "Teraz lecisz...", Color3.fromRGB(90, 240, 120))
+			elseif tte < goodT then
+				-- mocno zwolnione tempo w oknie dobrego wybicia
+				jr.timeScale = 0.2
+				tutShow(jr, "press", "👆", "NACIŚNIJ TERAZ!", btn .. " = wybicie z progu", Color3.fromRGB(255, 90, 70))
+			elseif tte < 0.9 then
+				jr.timeScale = 0.35
+				tutShow(jr, "hold", "✋", "JESZCZE NIE...", "Czekaj na napis TERAZ!")
+			elseif tte < 2.5 then
+				tutShow(jr, "ready", "⛷", "PRZYGOTUJ SIĘ", "Na progu naciśniesz " .. btn)
+			else
+				tutShow(jr, "speed", "💨", "NABIERASZ PRĘDKOŚCI", "Za chwilę próg!")
+			end
+		elseif ph == "flight" then
+			if jr.crashed then
+				tutHide(jr)
+			elseif not jr.prepT and (jr.tti or 99) < 0.8 and jr.t > 0.4 then
+				jr.timeScale = 0.35
+				tutShow(jr, "tele", "🦵", "TELEMARK – NACIŚNIJ!", btn .. " tuż nad śniegiem = najlepsze noty", Color3.fromRGB(255, 90, 70))
+			elseif jr.prepT then
+				tutShow(jr, "teleok", "✨", "PIĘKNIE!", "Lądujesz telemarkiem", Color3.fromRGB(90, 240, 120))
+			elseif jr.t < 1.3 then
+				tutShow(jr, "lean", "⬆⬇", "POCHYLENIE",
+					touchOnly() and "Gałka w górę / w dół – trzymaj zielony pasek" or "W / S – trzymaj zielony pasek")
+			else
+				tutShow(jr, "bal", "⬅➡", "RÓWNOWAGA",
+					touchOnly() and "Gałka w bok – wskazówka na środek" or "A / D – wskazówka na środek")
+			end
+		else
+			tutHide(jr)
+		end
+	elseif jr.easy then
+		-- tryb Łatwy: tylko wyraźne podpowiedzi wybicia i telemarku (bez zwalniania czasu)
+		if ph == "inrun" and not jr.pressTime then
+			local tte = (profile.InrunLength - jr.s) / math.max(jr.v, 1)
+			if tte < P.IDEAL_PRESS + jr.stats.PressWindow * 0.55 then
+				tutShow(jr, "press", "👆", "TERAZ!", btn .. " = wybicie", Color3.fromRGB(255, 90, 70))
+			else
+				tutHide(jr)
+			end
+		elseif ph == "flight" and not jr.prepT and not jr.crashed and jr.t > 0.4 and (jr.tti or 99) < 0.8 then
+			tutShow(jr, "tele", "🦵", "TELEMARK!", btn .. " tuż nad śniegiem", Color3.fromRGB(255, 90, 70))
+		else
+			tutHide(jr)
+		end
+	end
+end
+
 ---------------------------------------------------------------------
 -- ZAKOŃCZENIE / PRZERWANIE
 ---------------------------------------------------------------------
@@ -553,6 +719,11 @@ local function restoreCharacter(jr, teleport)
 	cleanupCutscene(jr)
 	setSignal(jr, "off")
 	if jr.signalGui then jr.signalGui.gui:Destroy() end
+	if jr.tut then
+		jr.tut.gui:Destroy()
+		jr.tut = nil
+		UI.JumpHud.MuteMessages(false)
+	end
 	task.spawn(function()
 		pcall(function()
 			remotes.JumpEnded:FireServer()
@@ -870,7 +1041,12 @@ local function step(jr, dt)
 			local t = jr.t
 			local gust = math.sin(t * 1.7 + jr.g1) * 0.6 + math.sin(t * 2.9 + jr.g2) * 0.4 + math.sin(t * 5.3 + jr.g3) * 0.25
 			local side = SkiState:GetAttribute("Side_" .. jr.hillId) or jr.side or 0
-			jr.bal += (gust * amp * P.BAL_GUST - P.BAL_RESTORE * jr.bal + mv.X * P.BAL_CONTROL + side * P.CROSSWIND_PUSH) * dt
+			-- tryb Łatwy / samouczek: automatyczna korekta równowagi (gracz może dalej sterować)
+			local ctrl = mv.X
+			if jr.easy or jr.tutorial then
+				ctrl = math.clamp(ctrl - jr.bal * Config.Easy.AutoBalance, -1, 1)
+			end
+			jr.bal += (gust * amp * P.BAL_GUST - P.BAL_RESTORE * jr.bal + ctrl * P.BAL_CONTROL + side * P.CROSSWIND_PUSH) * dt
 			jr.balSum += math.abs(jr.bal) * dt
 			jr.balTime += dt
 			jr.balMax = math.max(jr.balMax, math.abs(jr.bal))
@@ -894,6 +1070,9 @@ local function step(jr, dt)
 		Physics.FlightStep(jr, dt, jr.crashed and 0.1 or jr.lean, jr.bal, prep, windNow, stats, jr.rho)
 		local hy, th = profile:LandingAt(jr.x)
 		jr.heightAbove = jr.y - hy
+		-- czas do zetknięcia ze zeskokiem (podpowiedź telemarku w samouczku i trybie Łatwym)
+		local approach = -(jr.vy + math.tan(th) * jr.vx)
+		jr.tti = jr.heightAbove / math.max(approach, 0.1)
 		if jr.y <= hy then
 			land(jr, hy, th)
 		end
@@ -1288,6 +1467,7 @@ local function render(jr, dt)
 		jr.sndWind.PlaybackSpeed = 0.75 + math.clamp(spd / 60, 0, 0.6)
 	end
 
+	updateTutorial(jr, ph)
 	-- komunikaty z kroku symulacji
 	if jr.pendingMsg then
 		local m = jr.pendingMsg
@@ -1498,6 +1678,15 @@ function JC.Start(hillId, mode)
 	jr.stats.PressWindow = jr.stats.PressWindow or P.PRESS_WINDOW
 	jr.stats.PushMul = jr.stats.PushMul or 1
 	jr.stats.LandBonus = jr.stats.LandBonus or 0
+	-- tryb Łatwy i samouczek: szersze okno wybicia (decyduje serwer, który tryb obowiązuje)
+	jr.easy = res.easy == true
+	jr.tutorial = res.tutorial == true
+	if jr.easy or jr.tutorial then
+		jr.stats.PressWindow *= Config.Easy.PressWindowMul
+	end
+	if jr.easy or jr.tutorial then
+		jr.tut = makeTutorialGui()
+	end
 	for _, d in ipairs(gear:GetDescendants()) do
 		if d:IsA("Weld") then
 			jr.weldC0[d] = d.C0
@@ -1517,7 +1706,7 @@ function JC.Start(hillId, mode)
 	hum.AutoRotate = false
 	workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
 	UI.SetMenusVisible(false)
-	UI.JumpHud.Show(true, { hill = profile.Hill, wind = res.wind, gate = jr.gate, temp = jr.temp })
+	UI.JumpHud.Show(true, { hill = profile.Hill, wind = res.wind, gate = jr.gate, temp = jr.temp, easy = jr.easy or jr.tutorial })
 	jr.tour = res.tour
 	-- sygnalizator: najpierw czerwone, czasem żółte (zły wiatr), potem 10 s zielonego
 	local windy = math.abs(res.wind or 0) > 1.6 or math.abs(jr.side or 0) > 1.2
@@ -1526,6 +1715,11 @@ function JC.Start(hillId, mode)
 		redT = 1.2 + math.random() * 1.6,
 		windWait = windy and (2 + math.random() * 1.5) or (math.random() < 0.2 and 1.5 + math.random() or 0),
 	}
+	if jr.tutorial then
+		-- w samouczku krótko na czerwonym i bez czekania na wiatr
+		jr.sig.redT = 1.5
+		jr.sig.windWait = 0
+	end
 	local hf = findHillFolder(hillId)
 	jr.signal3D = hf and hf:FindFirstChild("Sygnalizator_" .. hillId)
 	jr.signalGui = makeSignalGui()
@@ -1563,7 +1757,7 @@ function JC.Start(hillId, mode)
 			return
 		end
 		dt = math.min(dt, 0.1)
-		acc += dt
+		acc += dt * (jr.timeScale or 1)
 		while acc >= STEP do
 			step(jr, STEP)
 			acc -= STEP

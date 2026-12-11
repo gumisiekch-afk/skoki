@@ -516,11 +516,29 @@ end
 ---------------------------------------------------------------------
 -- STAN
 ---------------------------------------------------------------------
+local function refreshDifficulty()
+	local b = refs.diffBtn
+	if not b or not state then return end
+	if state.EasyActive then
+		b.Text = state.Difficulty == "easy" and "🟢 TRYB: ŁATWY" or "🟢 TRYB: ŁATWY (start)"
+		b.BackgroundColor3 = Color3.fromRGB(40, 150, 80)
+	else
+		b.Text = "🔵 TRYB: NORMALNY"
+		b.BackgroundColor3 = C.panel2
+	end
+end
+
 function UI.SetState(newState)
 	if not newState then return end
 	state = newState
 	stateTime = os.clock()
 	refs.coins.Text = "💰 " .. fmt(state.Coins)
+	refreshDifficulty()
+	-- pierwsze wejście: zaproszenie do samouczka
+	if not refs.welcomeShown and (state.TotalJumps or 0) == 0 and not state.TutorialDone and modals.Welcome then
+		refs.welcomeShown = true
+		UI.ShowModal("Welcome")
+	end
 	refreshHills()
 	refreshShop()
 	refreshRobux()
@@ -572,6 +590,9 @@ function UI.JumpHud.Show(visible, info)
 		local hill = info.hill
 		hud.title.Text = string.format("%s  K-%d / HS-%d   •   belka %d   •   %d°C", hill.Name, hill.K, hill.HS,
 			info.gate or Config.Gates.Base, info.temp or -5)
+		if info.easy then
+			hud.title.Text ..= "   •   🟢 ŁATWY"
+		end
 		local w = info.wind
 		if math.abs(w) < 0.05 then
 			hud.wind.Text = "Wiatr: 0.0 m/s"
@@ -587,6 +608,13 @@ function UI.JumpHud.Show(visible, info)
 			and "Przycisk SKOK: start / wybicie / telemark  •  Gałka: pochylenie i równowaga"
 			or "SPACJA: start / wybicie / telemark  •  W/S: pochylenie  •  A/D: równowaga"
 		hud.message.Text = ""
+	end
+end
+
+-- samouczek zasłania środek ekranu, więc na ten czas chowa zwykłe komunikaty
+function UI.JumpHud.MuteMessages(on)
+	if hud and hud.message then
+		hud.message.Visible = not on
 	end
 end
 
@@ -688,6 +716,12 @@ function UI.ShowResult(res, extra, onAgain)
 			coinText ..= string.format("  (x%.2g)", res.Multiplier)
 		end
 		line(coinText, 24, Color3.fromRGB(255, 220, 90))
+		if res.TutorialReward and res.TutorialReward > 0 then
+			line("🎁 Samouczek ukończony!  +" .. fmt(res.TutorialReward) .. " 💰", 24, Color3.fromRGB(90, 230, 120), Enum.Font.GothamBlack)
+		end
+		if res.Easy then
+			line("🟢 Tryb Łatwy – ten skok nie liczy się do rankingu", 18, C.sub)
+		end
 		if res.NewRecord then
 			local t = "🏆 NOWY REKORD ŻYCIOWY!"
 			if res.RecordBonus and res.RecordBonus > 0 then
@@ -1092,7 +1126,7 @@ local function buildMenus()
 
 	-- przyciski główne
 	local col = new("Frame", {
-		Parent = menus, Size = UDim2.fromOffset(210, 446), Position = UDim2.new(1, -226, 0.5, -223), BackgroundTransparency = 1,
+		Parent = menus, Size = UDim2.fromOffset(210, 502), Position = UDim2.new(1, -226, 0.5, -251), BackgroundTransparency = 1,
 	}, { new("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }) })
 	button("⛷ SKACZ", C.accent, { Parent = col, Size = UDim2.new(1, 0, 0, 70), TextSize = 30, LayoutOrder = 0 }, function()
 		openModal("Hills")
@@ -1114,6 +1148,22 @@ local function buildMenus()
 	end)
 	button("❓ JAK GRAĆ", C.panel2, { Parent = col, Size = UDim2.new(1, 0, 0, 44), TextSize = 18, LayoutOrder = 6 }, function()
 		openModal("Help")
+	end)
+	-- tryb Łatwy / Normalny (zapisywany na serwerze w Settings)
+	refs.diffBtn = button("🟢 TRYB: ŁATWY", Color3.fromRGB(40, 150, 80), {
+		Parent = col, Size = UDim2.new(1, 0, 0, 44), TextSize = 16, LayoutOrder = 7,
+	}, function()
+		local newVal = (state and state.EasyActive) and "normal" or "easy"
+		task.spawn(function()
+			local ok = pcall(function()
+				return remotes.SetSetting:InvokeServer("Difficulty", newVal)
+			end)
+			if ok then
+				UI.Notify(newVal == "easy"
+					and "🟢 Tryb Łatwy: pomoc w równowadze i wybiciu (skoki nie liczą się do rankingu)"
+					or "🔵 Tryb Normalny: pełne sterowanie, skoki liczą się do rankingu", "info")
+			end
+		end)
 	end)
 
 	-- okno skoczni
@@ -1160,21 +1210,80 @@ local function buildMenus()
 		AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 5, BorderSizePixel = 0,
 	}, { new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) })
 
-	-- pomoc
-	local _, help = makeModal("Help", 700, 480, "Jak skakać?")
-	label({
-		Parent = help, Size = UDim2.fromScale(1, 1), TextWrapped = true, RichText = true, ZIndex = 5,
-		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextSize = 18, Font = Enum.Font.Gotham,
-		Text = table.concat({
-			"<b>1. Start</b> – usiądź na belce i naciśnij <b>SPACJĘ</b> (na telefonie: przycisk SKOK).",
-			"<b>2. Wybicie</b> – gdy pasek WYBICIE dojdzie do zielonej strefy, naciśnij SPACJĘ tuż przed progiem. Za wcześnie lub za późno = krótszy skok.",
-			"<b>3. Lot</b> – <b>W/S</b> zmienia kąt natarcia nart. Zielona strefa (ok. 40°) daje najdłuższy lot. Za mocno do tyłu = narty przeciągają i spadasz, za mocno do przodu = mało nośności. <b>A/D</b> trzyma równowagę – uważaj na boczny wiatr!",
-			"<b>4. Lądowanie</b> – naciśnij SPACJĘ ok. pół sekundy przed dotknięciem zeskoku, aby wylądować telemarkiem (najwyższe noty).",
-			"<b>Wiatr</b> pod narty wydłuża skok, w plecy skraca – obserwuj flagi. <b>Jury</b> przesuwa belkę startową zależnie od wiatru; za niższą belkę dostajesz punkty, za wyższą tracisz – jak w Pucharze Świata. Zimny śnieg i gęste powietrze też zmieniają skok.",
-			"<b>C</b> zmienia kamerę (zza pleców / pierwsza osoba / TV). U <b>Trenera</b> ulepszysz wybicie, równowagę, lot i lądowanie.",
-			"Za skoki dostajesz <b>monety</b> – kupuj lepszy sprzęt i odblokowuj większe skocznie aż do skoczni mamuciej!",
-		}, "\n\n"),
+	-- pomoc: 4 krótkie karty z dużymi ikonami
+	local _, help = makeModal("Help", 640, 460, "Jak grać?")
+	local btnName = isMobile() and "przycisk SKOK" or "SPACJA"
+	local cards = {
+		{ "🚦", "START", "Poczekaj na ZIELONE światło.\nPotem " .. btnName .. " – ruszasz z belki." },
+		{ "👆", "WYBICIE", "Na samym progu naciśnij " .. btnName .. ".\nW samą porę = daleki skok!" },
+		{ "🪂", "LOT", isMobile() and "Gałka góra/dół: pochylenie (zielony pasek).\nGałka w bok: równowaga."
+			or "W / S: pochylenie (zielony pasek).\nA / D: równowaga." },
+		{ "🦵", "LĄDOWANIE", "Tuż nad śniegiem naciśnij " .. btnName .. "\n= TELEMARK i najlepsze noty!" },
+	}
+	local cardIcon = label({ Parent = help, Size = UDim2.new(1, 0, 0, 100), Text = "", TextSize = 80, ZIndex = 5 })
+	local cardTitle = label({
+		Parent = help, Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 100),
+		Text = "", TextSize = 34, Font = Enum.Font.GothamBlack, TextColor3 = C.gold, ZIndex = 5,
 	})
+	local cardText = label({
+		Parent = help, Size = UDim2.new(1, -20, 0, 100), Position = UDim2.fromOffset(10, 148),
+		Text = "", TextSize = 22, Font = Enum.Font.GothamBold, TextWrapped = true, ZIndex = 5,
+	})
+	local dots = label({
+		Parent = help, Size = UDim2.new(1, -240, 0, 56), Position = UDim2.new(0, 120, 1, -60),
+		Text = "", TextSize = 26, ZIndex = 5,
+	})
+	local cardIdx = 1
+	local nextBtn
+	local function showCard(i)
+		cardIdx = math.clamp(i, 1, #cards)
+		local c = cards[cardIdx]
+		cardIcon.Text, cardTitle.Text, cardText.Text = c[1], c[2], c[3]
+		local d = {}
+		for k = 1, #cards do
+			d[k] = k == cardIdx and "●" or "○"
+		end
+		dots.Text = table.concat(d, "  ")
+		nextBtn.Text = cardIdx == #cards and "GRAMY!" or "DALEJ"
+	end
+	button("WSTECZ", C.panel2, {
+		Parent = help, Size = UDim2.fromOffset(110, 56), Position = UDim2.new(0, 0, 1, -60), TextSize = 20, ZIndex = 6,
+	}, function()
+		showCard(cardIdx - 1)
+	end)
+	nextBtn = button("DALEJ", C.green, {
+		Parent = help, Size = UDim2.fromOffset(110, 56), Position = UDim2.new(1, -110, 1, -60), TextSize = 20, ZIndex = 6,
+	}, function()
+		if cardIdx == #cards then
+			closeAll()
+			showCard(1)
+		else
+			showCard(cardIdx + 1)
+		end
+	end)
+	showCard(1)
+
+	-- powitanie nowego gracza: zaproszenie do samouczka
+	local _, wc = makeModal("Welcome", 600, 400, "Witaj na skoczni!")
+	label({ Parent = wc, Size = UDim2.new(1, 0, 0, 96), Text = "⛷", TextSize = 80, ZIndex = 5 })
+	label({
+		Parent = wc, Size = UDim2.new(1, -20, 0, 110), Position = UDim2.fromOffset(10, 96),
+		Text = "Zrób pierwszy skok z samouczkiem –\npokażemy ci wszystko krok po kroku.\nNagroda: 500 💰",
+		TextSize = 22, TextWrapped = true, ZIndex = 5,
+	})
+	button("▶ ZACZNIJ SAMOUCZEK", C.green, {
+		Parent = wc, Size = UDim2.new(1, -140, 0, 64), Position = UDim2.new(0, 0, 1, -70), TextSize = 24, ZIndex = 6,
+	}, function()
+		closeAll()
+		if callbacks and callbacks.onJump then
+			callbacks.onJump(Config.Tutorial.HillId)
+		end
+	end)
+	button("Później", C.panel2, {
+		Parent = wc, Size = UDim2.fromOffset(124, 64), Position = UDim2.new(1, -124, 1, -70), TextSize = 20, ZIndex = 6,
+	}, function()
+		closeAll()
+	end)
 
 	-- wyniki
 	local _, resC = makeModal("Result", 640, 500, "Wynik skoku")

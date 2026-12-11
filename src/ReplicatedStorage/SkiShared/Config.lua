@@ -12,6 +12,14 @@ local Config = {}
 Config.SCALE = 3          -- ile studów to 1 metr (fizyka liczona jest w metrach)
 Config.GROUND_Y = 0       -- wysokość terenu w strefie lobby
 Config.GROUND_TOP = Config.GROUND_Y - 2.5 -- wierzch wypełnienia terenu (po zaokrągleniu wypada tuż pod wybiegiem)
+
+-- SAMOUCZEK I TRYB ŁATWY
+-- Samouczek: pierwszy skok nowego gracza (TotalJumps == 0) na skoczni HillId; nagrodę przyznaje serwer raz.
+Config.Tutorial = { HillId = "K60", Reward = 500 }
+-- Tryb Łatwy to pomoc w sterowaniu (nie dłuższe skoki): szersze okno wybicia, automatyczna równowaga,
+-- wyraźna podpowiedź telemarku. Domyślnie włączony przez pierwsze AutoJumps skoków.
+-- Skoki w Łatwym nie liczą się do rankingów, a w turniejach zawsze obowiązuje Normalny.
+Config.Easy = { AutoJumps = 10, PressWindowMul = 1.8, AutoBalance = 2.2 }
 Config.HILL_SPACING = 190 -- odstęp między skoczniami (studs, oś Z)
 Config.LANDING_WIDTH = 26 -- szerokość zeskoku (m)
 Config.INRUN_WIDTH = 3.4  -- szerokość rozbiegu (m)

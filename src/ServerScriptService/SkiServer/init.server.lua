@@ -135,6 +135,17 @@ local function updateLeaderstats(player, data)
 	ls.Rekord.Value = best
 end
 
+-- tryb Łatwy: wybór gracza ("easy"/"normal") albo automatycznie przez pierwsze skoki
+local function isEasy(data)
+	local d = data.Settings and data.Settings.Difficulty
+	if d == "easy" then
+		return true
+	elseif d == "normal" then
+		return false
+	end
+	return (data.TotalJumps or 0) < Config.Easy.AutoJumps
+end
+
 local function buildState(player)
 	local data = DataManager.Get(player)
 	if not data then
@@ -153,6 +164,9 @@ local function buildState(player)
 		DailyStreak = data.DailyStreak,
 		Skills = data.Skills,
 		Settings = data.Settings,
+		EasyActive = isEasy(data),
+		Difficulty = (data.Settings and data.Settings.Difficulty) or "auto",
+		TutorialDone = data.TutorialDone == true,
 		Bought = data.Bought or {},
 		WCPoints = data.WCPoints or 0,
 		Podiums = data.Podiums or 0,
@@ -618,7 +632,14 @@ StartJump.OnServerInvoke = function(player, hillId, mode)
 	local temp = isArena and (State:GetAttribute("Temp_ARENA") or -5) or (State:GetAttribute("Temp") or -5)
 	local maxD = Physics.MaxDistance(hillId, stats, wind + 0.6 * gust, gate, temp) * 1.05 + 3
 	local id = HttpService:GenerateGUID(false)
-	sessions[player] = { id = id, hillId = hillId, t0 = os.clock(), wind = wind, maxD = maxD, gate = gate, tour = tourRound }
+	-- tryb Łatwy nie obowiązuje w turnieju; samouczek tylko przy pierwszym skoku na K-60
+	local easy = mode ~= "tour" and isEasy(data)
+	local tutorial = mode ~= "tour" and not data.TutorialDone and (data.TotalJumps or 0) == 0
+		and hillId == Config.Tutorial.HillId
+	sessions[player] = {
+		id = id, hillId = hillId, t0 = os.clock(), wind = wind, maxD = maxD, gate = gate, tour = tourRound,
+		easy = easy, tutorial = tutorial,
+	}
 	ending[player] = nil
 	setGearVisible(player, true)
 	applySuit(player, true)
@@ -634,6 +655,7 @@ StartJump.OnServerInvoke = function(player, hillId, mode)
 		ok = true, jumpId = id, wind = wind, gust = gust, weather = weather.Id, stats = stats,
 		gate = gate, temp = temp, side = State:GetAttribute("Side_" .. hillId) or 0,
 		tour = tourRound, venue = isArena and State:GetAttribute("ArenaVenue") or nil,
+		easy = easy, tutorial = tutorial,
 	}
 end
 
@@ -708,7 +730,8 @@ FinishJump.OnServerInvoke = function(player, payload)
 		if prevBest > 0 then
 			bonus = R.RecordBonus * math.min(hill.Order, 4)
 		end
-		if s.hillId ~= "ARENA" then
+		-- skoki w trybie Łatwym nie trafiają do rankingów
+		if s.hillId ~= "ARENA" and not s.easy then
 			Leaderboards.Submit(player, s.hillId, res.Distance)
 		end
 	end
@@ -716,6 +739,13 @@ FinishJump.OnServerInvoke = function(player, payload)
 		data.BestPoints[s.hillId] = res.Total
 	end
 	data.Coins += coins + bonus
+	-- nagroda za samouczek: tylko raz, decyduje serwer
+	local tutorialReward = 0
+	if s.tutorial and not data.TutorialDone then
+		data.TutorialDone = true
+		tutorialReward = Config.Tutorial.Reward
+		data.Coins += tutorialReward
+	end
 	data.TotalJumps += 1
 	DataManager.MarkDirty(player)
 	pushState(player)
@@ -734,6 +764,8 @@ FinishJump.OnServerInvoke = function(player, payload)
 	res.Multiplier = mult
 	res.Wind = s.wind
 	res.HillId = s.hillId
+	res.Easy = s.easy
+	res.TutorialReward = tutorialReward
 	return { ok = true, result = res }
 end
 
@@ -854,9 +886,16 @@ UpgradeSkill.OnServerInvoke = function(player, skillId)
 end
 
 local VALID_CAMERA = { behind = true, first = true, tv = true }
+local VALID_DIFFICULTY = { easy = true, normal = true }
 SetSetting.OnServerInvoke = function(player, key, value)
 	local data = DataManager.Get(player)
 	if not data then return false end
+	if key == "Difficulty" and VALID_DIFFICULTY[value] then
+		data.Settings.Difficulty = value
+		DataManager.MarkDirty(player)
+		pushState(player)
+		return true
+	end
 	if key == "Camera" and VALID_CAMERA[value] then
 		data.Settings.Camera = value
 		DataManager.MarkDirty(player)
