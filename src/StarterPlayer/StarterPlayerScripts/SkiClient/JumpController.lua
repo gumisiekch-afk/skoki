@@ -705,6 +705,18 @@ local function updateTutorial(jr, ph)
 end
 
 ---------------------------------------------------------------------
+-- DUCH REKORDU (najlepszy skok w tej sesji na danej skoczni, tylko lokalnie)
+---------------------------------------------------------------------
+local ghosts = {} -- [klucz skoczni] = { frames, dist }
+
+local function ghostKey(jr)
+	if jr.hillId == "ARENA" then
+		return "ARENA_" .. tostring(SkiState:GetAttribute("ArenaVenue"))
+	end
+	return jr.hillId
+end
+
+---------------------------------------------------------------------
 -- ZAKOŃCZENIE / PRZERWANIE
 ---------------------------------------------------------------------
 local function restoreCharacter(jr, teleport)
@@ -720,6 +732,13 @@ local function restoreCharacter(jr, teleport)
 	Sfx.DuckMusic(false)
 	UI.JumpHud.LiveDistance(nil)
 	cleanupCutscene(jr)
+	if jr.ghost then
+		jr.ghost.Destroy()
+		jr.ghost = nil
+	end
+	if jr.titleBB and jr.titleBB.Parent then
+		jr.titleBB.Enabled = true
+	end
 	setSignal(jr, "off")
 	if jr.signalGui then jr.signalGui.gui:Destroy() end
 	if jr.tut then
@@ -794,6 +813,13 @@ local function finish(jr)
 	end
 	local r = jr.result
 	local res = r and r.ok and r.result or nil
+	-- duch: zapamiętaj najlepszy ustany skok z tej sesji na tej skoczni
+	if res and jr.landing ~= "fall" and jr.recorder then
+		local key = ghostKey(jr)
+		if not ghosts[key] or res.Distance > ghosts[key].dist then
+			ghosts[key] = { frames = jr.recorder.frames, dist = res.Distance }
+		end
+	end
 	if res then
 		if res.NewRecord then
 			Commentator.Say("record", nil, 4)
@@ -1481,6 +1507,26 @@ local function render(jr, dt)
 	end
 
 	updateTutorial(jr, ph)
+	-- duch rekordu startuje razem z nami z belki
+	if ph == "inrun" and not jr.ghostStarted then
+		jr.ghostStarted = true
+		jr.inrunClock = os.clock()
+		local g = ghosts[ghostKey(jr)]
+		if g and jr.hrp.Parent then
+			jr.ghost = Replay.NewGhost(jr.hrp.Parent, g.frames)
+			if jr.ghost then
+				UI.Notify(string.format("👻 Duch twojego rekordu: %.1f m", g.dist), "info")
+			end
+		end
+	end
+	if jr.ghost then
+		if jr.cut then
+			jr.ghost.Destroy()
+			jr.ghost = nil
+		else
+			jr.ghost:Update(os.clock() - jr.inrunClock)
+		end
+	end
 	-- licznik odległości na żywo za punktem K
 	if ph == "flight" and jr.liveDist then
 		UI.JumpHud.LiveDistance(jr.liveDist, jr.pendingK)
@@ -1729,6 +1775,12 @@ function JC.Start(hillId, mode)
 		redT = 1.2 + math.random() * 1.6,
 		windWait = windy and (2 + math.random() * 1.5) or (math.random() < 0.2 and 1.5 + math.random() or 0),
 	}
+	-- tytuł nad głową (⭐ poziom) chowamy u siebie na czas skoku, żeby nie zasłaniał ujęć
+	local head = char:FindFirstChild("Head")
+	jr.titleBB = head and head:FindFirstChild("TytulGracza")
+	if jr.titleBB then
+		jr.titleBB.Enabled = false
+	end
 	if jr.tutorial then
 		-- w samouczku krótko na czerwonym i bez czekania na wiatr
 		jr.sig.redT = 1.5

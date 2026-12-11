@@ -194,4 +194,93 @@ function Replay.Play(rec, opts)
 	end
 end
 
+---------------------------------------------------------------------
+-- DUCH REKORDU: półprzezroczysta kopia skoczka odtwarzająca najlepszy skok z tej sesji
+-- (tylko lokalnie, u gracza). frames = klatki z Replay.NewRecorder.
+---------------------------------------------------------------------
+function Replay.NewGhost(char, frames)
+	if not char or not frames or #frames < 20 then return nil end
+	-- czas liczony od pierwszej klatki rozbiegu
+	local t0
+	for _, f in ipairs(frames) do
+		if f.phase == "inrun" then
+			t0 = f.t
+			break
+		end
+	end
+	if not t0 then return nil end
+	char.Archivable = true
+	local ok, clone = pcall(function()
+		return char:Clone()
+	end)
+	char.Archivable = false
+	if not ok or not clone then return nil end
+	for _, d in ipairs(clone:GetDescendants()) do
+		if d:IsA("BaseScript") or d:IsA("ProximityPrompt") or d:IsA("Sound") or d:IsA("BillboardGui") or d:IsA("SurfaceGui") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.CastShadow = false
+			d.CollisionGroup = "Skoczkowie"
+			d.LocalTransparencyModifier = 0
+			if d.Transparency < 1 then
+				d.Transparency = 1 - (1 - d.Transparency) * 0.4
+			end
+		elseif d:IsA("Decal") then
+			d.Transparency = 0.6
+		end
+	end
+	local hum = clone:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		hum.PlatformStand = true
+		local animator = hum:FindFirstChildOfClass("Animator")
+		if animator then animator:Destroy() end
+	end
+	local root = clone:FindFirstChild("HumanoidRootPart")
+	if not root then
+		clone:Destroy()
+		return nil
+	end
+	root.Anchored = true
+	local wL, wR
+	for _, d in ipairs(clone:GetDescendants()) do
+		if d:IsA("Weld") and d.Name == "SkiWeldL" then wL = d end
+		if d:IsA("Weld") and d.Name == "SkiWeldP" then wR = d end
+	end
+	local hl = Instance.new("Highlight")
+	hl.FillColor = Color3.fromRGB(120, 210, 255)
+	hl.OutlineColor = Color3.fromRGB(200, 240, 255)
+	hl.FillTransparency = 0.75
+	hl.OutlineTransparency = 0.35
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded
+	hl.Parent = clone
+	clone.Name = "DuchRekordu"
+	local motors = Poses.Collect(clone)
+	root.CFrame = frames[1].cf
+	clone.Parent = workspace
+
+	local ghost = {}
+	function ghost.Update(_, tSinceInrun)
+		if not clone.Parent then return end
+		local a, b, f = sample(frames, t0 + tSinceInrun)
+		root.CFrame = a.cf:Lerp(b.cf, f)
+		if wL and a.l and b.l then wL.C0 = a.l:Lerp(b.l, f) end
+		if wR and a.r and b.r then wR.C0 = a.r:Lerp(b.r, f) end
+		if motors then
+			if a.pose and b.pose then
+				Poses.Apply(motors, Poses.Approach(a.pose, b.pose, f))
+			elseif a.pose then
+				Poses.Apply(motors, a.pose)
+			end
+		end
+	end
+	function ghost.Destroy()
+		clone:Destroy()
+	end
+	return ghost
+end
+
 return Replay

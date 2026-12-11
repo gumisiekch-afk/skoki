@@ -26,6 +26,7 @@ local WorldBuilder = require(script:WaitForChild("WorldBuilder"))
 local Leaderboards = require(script:WaitForChild("Leaderboards"))
 local Tournaments = require(script:WaitForChild("Tournaments"))
 local Progression = require(script:WaitForChild("Progression"))
+local QuickContest = require(script:WaitForChild("QuickContest"))
 
 -- postacie pojawiają się dopiero, gdy mapa jest gotowa
 Players.CharacterAutoLoads = false
@@ -70,6 +71,7 @@ local UnlockHill = rf("UnlockHill")
 local ClaimDaily = rf("ClaimDaily")
 local UpgradeSkill = rf("UpgradeSkill")
 local SetSetting = rf("SetSetting")
+local QuickStart = rf("QuickStart")
 local OpenTrainer = re("OpenTrainer")
 local OpenUI = re("OpenUI")
 local TourUpdate = re("TourUpdate")
@@ -584,6 +586,7 @@ for _, p in ipairs(Players:GetPlayers()) do
 end
 
 Players.PlayerRemoving:Connect(function(player)
+	QuickContest.Cancel(player)
 	sessions[player] = nil
 	throttle[player] = nil
 	suitBackup[player] = nil
@@ -671,12 +674,21 @@ StartJump.OnServerInvoke = function(player, hillId, mode)
 	local maxD = Physics.MaxDistance(hillId, stats, wind + 0.6 * gust, gate, temp) * 1.05 + 3
 	local id = HttpService:GenerateGUID(false)
 	-- tryb Łatwy nie obowiązuje w turnieju; samouczek tylko przy pierwszym skoku na K-60
-	local easy = mode ~= "tour" and isEasy(data)
-	local tutorial = mode ~= "tour" and not data.TutorialDone and (data.TotalJumps or 0) == 0
+	local quickRound
+	if mode == "quick" then
+		local why
+		quickRound, why = QuickContest.CanJump(player, hillId)
+		if not quickRound then
+			return { ok = false, msg = why }
+		end
+	end
+	-- w konkursach (PŚ i szybki konkurs) zawsze tryb Normalny
+	local easy = mode ~= "tour" and mode ~= "quick" and isEasy(data)
+	local tutorial = mode ~= "tour" and mode ~= "quick" and not data.TutorialDone and (data.TotalJumps or 0) == 0
 		and hillId == Config.Tutorial.HillId
 	sessions[player] = {
 		id = id, hillId = hillId, t0 = os.clock(), wind = wind, maxD = maxD, gate = gate, tour = tourRound,
-		easy = easy, tutorial = tutorial,
+		easy = easy, tutorial = tutorial, quick = quickRound,
 	}
 	ending[player] = nil
 	setGearVisible(player, true)
@@ -693,7 +705,7 @@ StartJump.OnServerInvoke = function(player, hillId, mode)
 		ok = true, jumpId = id, wind = wind, gust = gust, weather = weather.Id, stats = stats,
 		gate = gate, temp = temp, side = State:GetAttribute("Side_" .. hillId) or 0,
 		tour = tourRound, venue = isArena and State:GetAttribute("ArenaVenue") or nil,
-		easy = easy, tutorial = tutorial,
+		easy = easy, tutorial = tutorial, quick = quickRound,
 	}
 end
 
@@ -801,6 +813,10 @@ FinishJump.OnServerInvoke = function(player, payload)
 		end
 	end
 	prog.info = Progression.State(data)
+	-- szybki konkurs: wynik liczy serwer (boty, miejsce, nagroda)
+	if s.quick then
+		res.Quick = QuickContest.Record(player, data, s.quick, res.Distance, res.Total)
+	end
 	DataManager.MarkDirty(player)
 	pushState(player)
 
@@ -1168,6 +1184,22 @@ end
 Leaderboards.RegisterBoard("PucharSwiata_S1", world.WCBoard, function(v)
 	return string.format("%d pkt", v)
 end)
+
+QuickContest.Init({
+	State = State,
+	BotJump = Tournaments.BotJump,
+	LevelOf = function(d)
+		return (Progression.LevelInfo(d.XP or 0))
+	end,
+})
+
+QuickStart.OnServerInvoke = function(player, hillId)
+	if throttled(player, "quick", 1) then return { ok = false, msg = "Chwileczkę..." } end
+	local data = DataManager.Get(player)
+	if not data then return { ok = false, msg = "Wczytywanie danych..." } end
+	if sessions[player] then return { ok = false, msg = "Już jesteś w trakcie skoku" } end
+	return QuickContest.Start(player, data, hillId)
+end
 
 Tournaments.Init({
 	State = State,

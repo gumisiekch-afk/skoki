@@ -85,6 +85,31 @@ function Config.TitleFor(level)
 	return t
 end
 
+-- RYWALE-BOTY (wymyśleni zawodnicy – żadnych prawdziwych nazwisk)
+-- W konkursach PŚ: Count botów skacze w każdej serii, żeby na pustym serwerze była rywalizacja.
+-- Skill 0..1: średnia odległość ok. K * (0.84 + 0.2 * skill).
+Config.Bots = {
+	Count = 14, SkillMin = 0.45, SkillMax = 0.95,
+	Names = {
+		{ "Kalle Vintermo", "🇳🇴" }, { "Eirik Snøvang", "🇳🇴" }, { "Lasse Fjellbru", "🇳🇴" },
+		{ "Jonte Isberg", "🇸🇪" }, { "Aatu Lumikko", "🇫🇮" }, { "Veeti Tunturi", "🇫🇮" },
+		{ "Lenz Gipfelmayr", "🇦🇹" }, { "Florian Schanzler", "🇦🇹" }, { "Moritz Windhager", "🇩🇪" },
+		{ "Jonas Firnberg", "🇩🇪" }, { "Kuba Śnieżyński", "🇵🇱" }, { "Olek Szronowski", "🇵🇱" },
+		{ "Tomek Halnik", "🇵🇱" }, { "Jaka Smrekar", "🇸🇮" }, { "Žiga Planinc", "🇸🇮" },
+		{ "Riku Yukimura", "🇯🇵" }, { "Sota Kazehaya", "🇯🇵" }, { "Gian Bergmatter", "🇨🇭" },
+		{ "Ondra Sněžný", "🇨🇿" }, { "Luca Nevicato", "🇮🇹" }, { "Aldo Mont-Blanchet", "🇫🇷" },
+		{ "Ruslan Pikov", "🇰🇿" }, { "Ty Powderidge", "🇺🇸" }, { "Kalev Lumesadu", "🇪🇪" },
+	},
+}
+
+-- SZYBKI KONKURS: gracz + Bots rywali, 2 serie, nagroda wg miejsca (x mnożnik monet skoczni).
+-- Siła rywali rośnie z poziomem gracza (Base + PerLevel * poziom), żeby początkujący też mogli wygrać.
+Config.QuickContest = {
+	Bots = 9,
+	SkillBase = 0.3, SkillPerLevel = 0.012, SkillSpread = 0.15,
+	Prizes = { 400, 250, 180, 120, 90, 70, 55, 45, 35, 25 },
+}
+
 -- DŹWIĘKI
 -- Id = numer audio z Creator Store (create.roblox.com/store/audio). Używaj tylko audio oznaczonego jako
 -- publiczne/darmowe do użycia w grach – inne nie zagrają w opublikowanej grze. Numer to liczba z adresu strony

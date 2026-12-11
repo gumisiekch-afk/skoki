@@ -1,7 +1,7 @@
 <roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
-<Item class="Workspace" referent="RBX00000014"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties></Item>
-<Item class="Lighting" referent="RBX00000015"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item>
-<Item class="ReplicatedStorage" referent="RBX00000016"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000005"><Properties><string name="Name">SkiShared</string></Properties><Item class="ModuleScript" referent="RBX00000000"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="Workspace" referent="RBX00000015"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties></Item>
+<Item class="Lighting" referent="RBX00000016"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item>
+<Item class="ReplicatedStorage" referent="RBX00000017"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000005"><Properties><string name="Name">SkiShared</string></Properties><Item class="ModuleScript" referent="RBX00000000"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[--[[
 	Config (ModuleScript)  –  ReplicatedStorage > SkiShared > Config
 	Wszystkie ustawienia gry w jednym miejscu: skocznie, sprzęt, ceny, nagrody, Robux.
 	Po opublikowaniu gry wpisz swoje ID produktów i przepustek w sekcji MONETYZACJA.
@@ -87,6 +87,31 @@ function Config.TitleFor(level)
 	end
 	return t
 end
+
+-- RYWALE-BOTY (wymyśleni zawodnicy – żadnych prawdziwych nazwisk)
+-- W konkursach PŚ: Count botów skacze w każdej serii, żeby na pustym serwerze była rywalizacja.
+-- Skill 0..1: średnia odległość ok. K * (0.84 + 0.2 * skill).
+Config.Bots = {
+	Count = 14, SkillMin = 0.45, SkillMax = 0.95,
+	Names = {
+		{ "Kalle Vintermo", "🇳🇴" }, { "Eirik Snøvang", "🇳🇴" }, { "Lasse Fjellbru", "🇳🇴" },
+		{ "Jonte Isberg", "🇸🇪" }, { "Aatu Lumikko", "🇫🇮" }, { "Veeti Tunturi", "🇫🇮" },
+		{ "Lenz Gipfelmayr", "🇦🇹" }, { "Florian Schanzler", "🇦🇹" }, { "Moritz Windhager", "🇩🇪" },
+		{ "Jonas Firnberg", "🇩🇪" }, { "Kuba Śnieżyński", "🇵🇱" }, { "Olek Szronowski", "🇵🇱" },
+		{ "Tomek Halnik", "🇵🇱" }, { "Jaka Smrekar", "🇸🇮" }, { "Žiga Planinc", "🇸🇮" },
+		{ "Riku Yukimura", "🇯🇵" }, { "Sota Kazehaya", "🇯🇵" }, { "Gian Bergmatter", "🇨🇭" },
+		{ "Ondra Sněžný", "🇨🇿" }, { "Luca Nevicato", "🇮🇹" }, { "Aldo Mont-Blanchet", "🇫🇷" },
+		{ "Ruslan Pikov", "🇰🇿" }, { "Ty Powderidge", "🇺🇸" }, { "Kalev Lumesadu", "🇪🇪" },
+	},
+}
+
+-- SZYBKI KONKURS: gracz + Bots rywali, 2 serie, nagroda wg miejsca (x mnożnik monet skoczni).
+-- Siła rywali rośnie z poziomem gracza (Base + PerLevel * poziom), żeby początkujący też mogli wygrać.
+Config.QuickContest = {
+	Bots = 9,
+	SkillBase = 0.3, SkillPerLevel = 0.012, SkillSpread = 0.15,
+	Prizes = { 400, 250, 180, 120, 90, 70, 55, 45, 35, 25 },
+}
 
 -- DŹWIĘKI
 -- Id = numer audio z Creator Store (create.roblox.com/store/audio). Używaj tylko audio oznaczonego jako
@@ -1037,7 +1062,7 @@ return Venues
 ]]></ProtectedString></Properties></Item>
 </Item>
 </Item>
-<Item class="ServerScriptService" referent="RBX00000017"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0000000C"><Properties><string name="Name">SkiServer</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ServerScriptService" referent="RBX00000018"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0000000D"><Properties><string name="Name">SkiServer</string><ProtectedString name="Source"><![CDATA[--[[
 	SkiServer (Script)  –  ServerScriptService > SkiServer
 	Główny skrypt serwera: budowa świata, dane graczy, skoki (z walidacją
 	przeciw oszustom), punktacja, nagrody, sklep, nagroda dzienna, sprzęt na postaci.
@@ -1065,6 +1090,7 @@ local WorldBuilder = require(script:WaitForChild("WorldBuilder"))
 local Leaderboards = require(script:WaitForChild("Leaderboards"))
 local Tournaments = require(script:WaitForChild("Tournaments"))
 local Progression = require(script:WaitForChild("Progression"))
+local QuickContest = require(script:WaitForChild("QuickContest"))
 
 -- postacie pojawiają się dopiero, gdy mapa jest gotowa
 Players.CharacterAutoLoads = false
@@ -1109,6 +1135,7 @@ local UnlockHill = rf("UnlockHill")
 local ClaimDaily = rf("ClaimDaily")
 local UpgradeSkill = rf("UpgradeSkill")
 local SetSetting = rf("SetSetting")
+local QuickStart = rf("QuickStart")
 local OpenTrainer = re("OpenTrainer")
 local OpenUI = re("OpenUI")
 local TourUpdate = re("TourUpdate")
@@ -1623,6 +1650,7 @@ for _, p in ipairs(Players:GetPlayers()) do
 end
 
 Players.PlayerRemoving:Connect(function(player)
+	QuickContest.Cancel(player)
 	sessions[player] = nil
 	throttle[player] = nil
 	suitBackup[player] = nil
@@ -1710,12 +1738,21 @@ StartJump.OnServerInvoke = function(player, hillId, mode)
 	local maxD = Physics.MaxDistance(hillId, stats, wind + 0.6 * gust, gate, temp) * 1.05 + 3
 	local id = HttpService:GenerateGUID(false)
 	-- tryb Łatwy nie obowiązuje w turnieju; samouczek tylko przy pierwszym skoku na K-60
-	local easy = mode ~= "tour" and isEasy(data)
-	local tutorial = mode ~= "tour" and not data.TutorialDone and (data.TotalJumps or 0) == 0
+	local quickRound
+	if mode == "quick" then
+		local why
+		quickRound, why = QuickContest.CanJump(player, hillId)
+		if not quickRound then
+			return { ok = false, msg = why }
+		end
+	end
+	-- w konkursach (PŚ i szybki konkurs) zawsze tryb Normalny
+	local easy = mode ~= "tour" and mode ~= "quick" and isEasy(data)
+	local tutorial = mode ~= "tour" and mode ~= "quick" and not data.TutorialDone and (data.TotalJumps or 0) == 0
 		and hillId == Config.Tutorial.HillId
 	sessions[player] = {
 		id = id, hillId = hillId, t0 = os.clock(), wind = wind, maxD = maxD, gate = gate, tour = tourRound,
-		easy = easy, tutorial = tutorial,
+		easy = easy, tutorial = tutorial, quick = quickRound,
 	}
 	ending[player] = nil
 	setGearVisible(player, true)
@@ -1732,7 +1769,7 @@ StartJump.OnServerInvoke = function(player, hillId, mode)
 		ok = true, jumpId = id, wind = wind, gust = gust, weather = weather.Id, stats = stats,
 		gate = gate, temp = temp, side = State:GetAttribute("Side_" .. hillId) or 0,
 		tour = tourRound, venue = isArena and State:GetAttribute("ArenaVenue") or nil,
-		easy = easy, tutorial = tutorial,
+		easy = easy, tutorial = tutorial, quick = quickRound,
 	}
 end
 
@@ -1840,6 +1877,10 @@ FinishJump.OnServerInvoke = function(player, payload)
 		end
 	end
 	prog.info = Progression.State(data)
+	-- szybki konkurs: wynik liczy serwer (boty, miejsce, nagroda)
+	if s.quick then
+		res.Quick = QuickContest.Record(player, data, s.quick, res.Distance, res.Total)
+	end
 	DataManager.MarkDirty(player)
 	pushState(player)
 
@@ -2207,6 +2248,22 @@ end
 Leaderboards.RegisterBoard("PucharSwiata_S1", world.WCBoard, function(v)
 	return string.format("%d pkt", v)
 end)
+
+QuickContest.Init({
+	State = State,
+	BotJump = Tournaments.BotJump,
+	LevelOf = function(d)
+		return (Progression.LevelInfo(d.XP or 0))
+	end,
+})
+
+QuickStart.OnServerInvoke = function(player, hillId)
+	if throttled(player, "quick", 1) then return { ok = false, msg = "Chwileczkę..." } end
+	local data = DataManager.Get(player)
+	if not data then return { ok = false, msg = "Wczytywanie danych..." } end
+	if sessions[player] then return { ok = false, msg = "Już jesteś w trakcie skoku" } end
+	return QuickContest.Start(player, data, hillId)
+end
 
 Tournaments.Init({
 	State = State,
@@ -3096,7 +3153,148 @@ end
 
 return Progression
 ]]></ProtectedString></Properties></Item>
-<Item class="ModuleScript" referent="RBX0000000A"><Properties><string name="Name">Tournaments</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ModuleScript" referent="RBX0000000A"><Properties><string name="Name">QuickContest</string><ProtectedString name="Source"><![CDATA[--[[
+	QuickContest (ModuleScript) – ServerScriptService > SkiServer > QuickContest
+	„Szybki konkurs”, dostępny w każdej chwili: gracz + rywale-boty, 2 serie, nagroda wg miejsca.
+	Wszystko liczy serwer: wyniki botów, kolejność, nagrody. Klient tylko uruchamia skoki (tryb "quick").
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("SkiShared")
+local Config = require(Shared:WaitForChild("Config"))
+
+local QuickContest = {}
+local deps -- { State, BotJump(hill, skill, wind, gate, rng), LevelOf(data) }
+local contests = {} -- [Player] = { hillId, round, bots, entries, finished }
+
+local function botSkill(level, rng)
+	local c = Config.QuickContest
+	local base = c.SkillBase + c.SkillPerLevel * (level or 1)
+	return math.clamp(base + rng:NextNumber(-c.SkillSpread, c.SkillSpread), 0.15, 0.97)
+end
+
+local function ranking(c)
+	local list = {}
+	for _, e in pairs(c.entries) do
+		e.total = math.floor(((e.r1 and e.r1.p or 0) + (e.r2 and e.r2.p or 0)) * 10 + 0.5) / 10
+		table.insert(list, e)
+	end
+	table.sort(list, function(a, b)
+		if a.total ~= b.total then return a.total > b.total end
+		return (a.r1 and a.r1.d or 0) > (b.r1 and b.r1.d or 0)
+	end)
+	return list
+end
+
+local function snapshot(player, c)
+	local out = {}
+	local place
+	for i, e in ipairs(ranking(c)) do
+		out[i] = {
+			Name = e.name, Me = e.me == true, Total = e.total,
+			R1D = e.r1 and e.r1.d, R2D = e.r2 and e.r2.d,
+		}
+		if e.me then place = i end
+	end
+	return {
+		HillId = c.hillId, Round = c.round, Finished = c.finished, Results = out, Place = place,
+		Count = #out, Prize = c.prize,
+	}
+end
+
+-- boty oddają skoki danej serii (od razu – gracz skacze „ostatni”)
+local function botsJump(c, round)
+	local hill = Config.HillsById[c.hillId]
+	local State = deps.State
+	local rng = Random.new()
+	for _, b in ipairs(c.bots) do
+		local res = deps.BotJump(hill, b.skill, State:GetAttribute("Wind_" .. c.hillId), State:GetAttribute("Gate_" .. c.hillId), rng)
+		c.entries[b.id][round] = { d = res.Distance, p = res.Total }
+	end
+end
+
+function QuickContest.Start(player, data, hillId)
+	local hill = type(hillId) == "string" and Config.HillsById[hillId]
+	if not hill or hillId == "ARENA" then
+		return { ok = false, msg = "Wybierz skocznię" }
+	end
+	if not data.Hills[hillId] then
+		return { ok = false, msg = "Ta skocznia jest zablokowana" }
+	end
+	local rng = Random.new()
+	local level = deps.LevelOf(data)
+	local names = table.clone(Config.Bots.Names)
+	local c = { hillId = hillId, round = 1, bots = {}, entries = {}, finished = false }
+	c.entries.me = { name = player.DisplayName, me = true }
+	for i = 1, math.min(Config.QuickContest.Bots, #names) do
+		local n = table.remove(names, rng:NextInteger(1, #names))
+		local id = "b" .. i
+		table.insert(c.bots, { id = id, skill = botSkill(level, rng) })
+		c.entries[id] = { name = n[2] .. " " .. n[1] }
+	end
+	botsJump(c, "r1")
+	contests[player] = c
+	return { ok = true, contest = snapshot(player, c) }
+end
+
+-- czy gracz może teraz skoczyć w szybkim konkursie na tej skoczni; zwraca "r1"/"r2" albo nil
+function QuickContest.CanJump(player, hillId)
+	local c = contests[player]
+	if not c or c.finished or c.hillId ~= hillId then
+		return nil, "Najpierw rozpocznij szybki konkurs"
+	end
+	local round = c.round == 1 and "r1" or "r2"
+	if c.entries.me[round] then
+		return nil, "Skok w tej serii już oddany"
+	end
+	return round
+end
+
+-- zapis skoku gracza (dane z FinishJump, zweryfikowane przez serwer); zwraca stan konkursu
+function QuickContest.Record(player, data, round, distance, points)
+	local c = contests[player]
+	if not c or c.finished then return nil end
+	c.entries.me[round] = { d = distance, p = points }
+	if round == "r1" then
+		c.round = 2 -- miejsce po 1. serii liczone tylko z 1. serii (boty skaczą w finale razem z graczem)
+	else
+		botsJump(c, "r2") -- finał: wszyscy 10 zawodników
+		c.finished = true
+		local list = ranking(c)
+		local place = 1
+		for i, e in ipairs(list) do
+			if e.me then place = i end
+		end
+		local hill = Config.HillsById[c.hillId]
+		local prize = math.floor((Config.QuickContest.Prizes[place] or 0) * (hill.CoinMult or 1))
+		data.Coins += prize
+		c.prize = prize
+		local top = {}
+		for i = 1, math.min(3, #list) do
+			top[i] = { Name = list[i].name, Total = list[i].total }
+		end
+		c.top = top
+	end
+	local snap = snapshot(player, c)
+	snap.Top = c.top
+	if c.finished then
+		contests[player] = nil
+	end
+	return snap
+end
+
+function QuickContest.Cancel(player)
+	contests[player] = nil
+end
+
+function QuickContest.Init(d)
+	deps = d
+end
+
+return QuickContest
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX0000000B"><Properties><string name="Name">Tournaments</string><ProtectedString name="Source"><![CDATA[--[[
 	Tournaments (ModuleScript)  –  ServerScriptService > SkiServer > Tournaments
 	Turnieje Pucharu Świata między graczami, o stałych godzinach:
 	  co 20 minut (o :00, :20, :40 czasu UTC – jednocześnie na wszystkich serwerach)
@@ -3114,6 +3312,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Venues = require(Shared:WaitForChild("Venues"))
 local HillProfile = require(Shared:WaitForChild("HillProfile"))
 local Physics = require(Shared:WaitForChild("Physics"))
+local Scoring = require(Shared:WaitForChild("Scoring"))
 
 local Tournaments = {}
 
@@ -3127,6 +3326,7 @@ local registered = {}   -- [userId] = true
 local finalists = {}    -- [userId] = true
 local tourKey = nil
 local tourTotals = {}   -- [userId] = { name, points }
+local bots = {}         -- rywale-boty obecnego konkursu (userId < 0)
 
 local PRIZES = { 6000, 4000, 2500, 1500, 1200, 1000, 900, 800, 700, 600 }
 local PRIZE_TOP30 = 300
@@ -3167,6 +3367,64 @@ local function setupArena(venue)
 end
 
 ---------------------------------------------------------------------
+-- RYWALE-BOTY
+---------------------------------------------------------------------
+local function makeBots()
+	bots = {}
+	local cfg = Config.Bots
+	local rng = Random.new()
+	local names = table.clone(cfg.Names)
+	for i = 1, math.min(cfg.Count, #names) do
+		local n = table.remove(names, rng:NextInteger(1, #names))
+		table.insert(bots, {
+			userId = -i, name = n[2] .. " " .. n[1], bot = true,
+			skill = rng:NextNumber(cfg.SkillMin, cfg.SkillMax),
+		})
+	end
+end
+
+-- odległość i noty bota wokół punktu K (realistyczny rozrzut, czasem upadek)
+function Tournaments.BotJump(hill, skill, wind, gate, rng)
+	rng = rng or Random.new()
+	local K, HS = hill.K, hill.HS
+	local fall = rng:NextNumber() < 0.04 * (1 - skill) + 0.01
+	local d = K * (0.84 + 0.2 * skill) + rng:NextNumber(-1, 1) * K * 0.05
+	d = math.clamp(d, K * 0.6, HS * 1.03)
+	local landing = fall and "fall" or (rng:NextNumber() < 0.55 + 0.35 * skill and "telemark" or "two")
+	return Scoring.Compute(hill, {
+		distance = d, landing = landing, takeoffQ = 0.6 + 0.4 * skill, balAvg = (1 - skill) * 0.25, balMax = 0.4,
+		wind = wind or 0, gate = gate or Config.Gates.Base,
+	}, rng)
+end
+
+local broadcast -- niżej
+
+local function botJump(bot, round)
+	local hill = Config.HillsById.ARENA
+	if not hill then return end
+	local res = Tournaments.BotJump(hill, bot.skill, State:GetAttribute("Wind_ARENA"), State:GetAttribute("Gate_ARENA"))
+	local e = entries[bot.userId] or { userId = bot.userId, name = bot.name, bot = true }
+	entries[bot.userId] = e
+	e[round] = { d = res.Distance, p = res.Total }
+	broadcast()
+end
+
+-- boty oddają skoki w losowych chwilach serii (jak kolejni zawodnicy)
+local function scheduleBots(round, window)
+	local slot = currentSlot
+	for _, b in ipairs(bots) do
+		if round == "r1" or finalists[b.userId] then
+			task.delay(math.random(6, window), function()
+				local phaseOk = currentPhase and ((round == "r1" and currentPhase.Id == "round1") or (round == "r2" and currentPhase.Id == "final"))
+				if currentSlot == slot and phaseOk then
+					botJump(b, round)
+				end
+			end)
+		end
+	end
+end
+
+---------------------------------------------------------------------
 -- WYNIKI
 ---------------------------------------------------------------------
 local function ranking()
@@ -3191,7 +3449,7 @@ local function snapshot()
 	local out = {}
 	for i, e in ipairs(list) do
 		out[i] = {
-			UserId = e.userId, Name = e.name, Place = i, Total = e.total,
+			UserId = e.userId, Name = e.name, Place = i, Total = e.total, Bot = e.bot == true,
 			R1D = e.r1 and e.r1.d, R1P = e.r1 and e.r1.p,
 			R2D = e.r2 and e.r2.d, R2P = e.r2 and e.r2.p,
 		}
@@ -3222,7 +3480,7 @@ local function snapshot()
 	}
 end
 
-local function broadcast()
+function broadcast()
 	deps.TourUpdate:FireAllClients(snapshot())
 end
 
@@ -3237,6 +3495,7 @@ local function onRound1()
 	end
 	deps.notifyAll(string.format("🏆 %s %s – START 1. SERII! Masz jeden skok (belka %d).",
 		currentVenue.Flag, currentVenue.Place, State:GetAttribute("Gate_ARENA") or 10), "good")
+	scheduleBots("r1", 200)
 end
 
 local function onFinal()
@@ -3252,12 +3511,19 @@ local function onFinal()
 		State:SetAttribute("Gate_ARENA", deps.IdealGate(hill))
 	end
 	deps.notifyAll(string.format("🏆 %s – SERIA FINAŁOWA! Startuje najlepsza %d.", currentVenue.Place, Venues.Schedule.Finalists), "good")
+	scheduleBots("r2", 150)
 end
 
 local function onCeremony()
 	local list = ranking()
-	if #list == 0 then
-		deps.notifyAll("🏆 Konkurs w " .. currentVenue.Place .. " bez uczestników. Następny za kilka minut!", "info")
+	local humans = 0
+	for _, e in ipairs(list) do
+		if not e.bot then humans += 1 end
+	end
+	if humans == 0 then
+		local winner = list[1]
+		deps.notifyAll("🏆 Konkurs w " .. currentVenue.Place .. (winner and (" wygrał " .. winner.name) or " bez uczestników")
+			.. ". Zapisz się na następny i pokonaj rywali!", "info")
 		return
 	end
 	local names = {}
@@ -3265,6 +3531,8 @@ local function onCeremony()
 		local player = Players:GetPlayerByUserId(e.userId)
 		local data = player and deps.DataManager.Get(player)
 		if data then
+			-- nagroda zależy od prawdziwego miejsca wśród graczy i botów (samotny gracz nie dostaje już
+			-- automatycznie nagrody za 1. miejsce – musi pokonać rywali)
 			local coins = PRIZES[place] or (place <= 30 and PRIZE_TOP30 or PRIZE_START)
 			coins = math.floor(coins * deps.Monetization.CoinMultiplier(player))
 			local wc = Venues.WCPoints[place] or 0
@@ -3317,6 +3585,7 @@ local function startSlot(slot)
 	currentSlot = slot
 	currentVenue = Venues.VenueForSlot(slot)
 	entries, registered, finalists = {}, {}, {}
+	makeBots()
 	if currentVenue.Tour ~= tourKey then
 		tourKey = currentVenue.Tour
 		tourTotals = {}
@@ -3428,7 +3697,7 @@ end
 
 return Tournaments
 ]]></ProtectedString></Properties></Item>
-<Item class="ModuleScript" referent="RBX0000000B"><Properties><string name="Name">WorldBuilder</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ModuleScript" referent="RBX0000000C"><Properties><string name="Name">WorldBuilder</string><ProtectedString name="Source"><![CDATA[--[[
 	WorldBuilder (ModuleScript)  –  ServerScriptService > SkiServer > WorldBuilder
 	Buduje cały świat z kodu: 4 skocznie (rozbieg, próg, zeskok, linie odległości,
 	punkt K i HS, wieżę sędziowską, bandy, drzewa), teren, lobby, tablice rekordów
@@ -4866,7 +5135,7 @@ return WorldBuilder
 ]]></ProtectedString></Properties></Item>
 </Item>
 </Item>
-<Item class="StarterPlayer" referent="RBX00000019"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000018"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000013"><Properties><string name="Name">SkiClient</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="StarterPlayer" referent="RBX0000001A"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000019"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000014"><Properties><string name="Name">SkiClient</string><ProtectedString name="Source"><![CDATA[--[[
 	SkiClient (LocalScript)  –  StarterPlayer > StarterPlayerScripts > SkiClient
 	Start klienta: interfejs, kontroler skoku, synchronizacja stanu, padający śnieg.
 	Moduły-dzieci: UI, JumpController.
@@ -4930,6 +5199,16 @@ UI.Init(remotes, {
 	end,
 	onCoinSound = function()
 		Sfx.Play("Coins")
+	end,
+	onQuick = function(hillId)
+		local ok, r = pcall(function()
+			return remotes.QuickStart:InvokeServer(hillId)
+		end)
+		if ok and r and r.ok then
+			UI.ShowQuick(r.contest)
+		else
+			UI.Notify(ok and r and r.msg or "Nie udało się rozpocząć konkursu", "warn")
+		end
 	end,
 })
 JumpController.Init(UI, remotes)
@@ -5127,7 +5406,7 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 	end
 end)
-]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX0000000D"><Properties><string name="Name">Commentator</string><ProtectedString name="Source"><![CDATA[--[[
+]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX0000000E"><Properties><string name="Name">Commentator</string><ProtectedString name="Source"><![CDATA[--[[
 	Commentator (ModuleScript)  –  StarterPlayerScripts > SkiClient > Commentator
 	Komentator na żywo: krótkie komentarze napisami (z efektem pisania) do każdego
 	etapu skoku. Jeśli w Config.Commentator.Sounds wpiszesz ID nagrań, komentator
@@ -5333,7 +5612,7 @@ end
 
 return Commentator
 ]]></ProtectedString></Properties></Item>
-<Item class="ModuleScript" referent="RBX0000000E"><Properties><string name="Name">JumpController</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ModuleScript" referent="RBX0000000F"><Properties><string name="Name">JumpController</string><ProtectedString name="Source"><![CDATA[--[[
 	JumpController (ModuleScript)  –  StarterPlayerScripts > SkiClient > JumpController
 	Przebieg skoku po stronie gracza: belka startowa -> rozbieg -> wybicie -> lot
 	-> lądowanie -> wybieg (albo upadek). Symulacja w stałych krokach 1/120 s,
@@ -6040,6 +6319,18 @@ local function updateTutorial(jr, ph)
 end
 
 ---------------------------------------------------------------------
+-- DUCH REKORDU (najlepszy skok w tej sesji na danej skoczni, tylko lokalnie)
+---------------------------------------------------------------------
+local ghosts = {} -- [klucz skoczni] = { frames, dist }
+
+local function ghostKey(jr)
+	if jr.hillId == "ARENA" then
+		return "ARENA_" .. tostring(SkiState:GetAttribute("ArenaVenue"))
+	end
+	return jr.hillId
+end
+
+---------------------------------------------------------------------
 -- ZAKOŃCZENIE / PRZERWANIE
 ---------------------------------------------------------------------
 local function restoreCharacter(jr, teleport)
@@ -6055,6 +6346,13 @@ local function restoreCharacter(jr, teleport)
 	Sfx.DuckMusic(false)
 	UI.JumpHud.LiveDistance(nil)
 	cleanupCutscene(jr)
+	if jr.ghost then
+		jr.ghost.Destroy()
+		jr.ghost = nil
+	end
+	if jr.titleBB and jr.titleBB.Parent then
+		jr.titleBB.Enabled = true
+	end
 	setSignal(jr, "off")
 	if jr.signalGui then jr.signalGui.gui:Destroy() end
 	if jr.tut then
@@ -6129,6 +6427,13 @@ local function finish(jr)
 	end
 	local r = jr.result
 	local res = r and r.ok and r.result or nil
+	-- duch: zapamiętaj najlepszy ustany skok z tej sesji na tej skoczni
+	if res and jr.landing ~= "fall" and jr.recorder then
+		local key = ghostKey(jr)
+		if not ghosts[key] or res.Distance > ghosts[key].dist then
+			ghosts[key] = { frames = jr.recorder.frames, dist = res.Distance }
+		end
+	end
 	if res then
 		if res.NewRecord then
 			Commentator.Say("record", nil, 4)
@@ -6816,6 +7121,26 @@ local function render(jr, dt)
 	end
 
 	updateTutorial(jr, ph)
+	-- duch rekordu startuje razem z nami z belki
+	if ph == "inrun" and not jr.ghostStarted then
+		jr.ghostStarted = true
+		jr.inrunClock = os.clock()
+		local g = ghosts[ghostKey(jr)]
+		if g and jr.hrp.Parent then
+			jr.ghost = Replay.NewGhost(jr.hrp.Parent, g.frames)
+			if jr.ghost then
+				UI.Notify(string.format("👻 Duch twojego rekordu: %.1f m", g.dist), "info")
+			end
+		end
+	end
+	if jr.ghost then
+		if jr.cut then
+			jr.ghost.Destroy()
+			jr.ghost = nil
+		else
+			jr.ghost:Update(os.clock() - jr.inrunClock)
+		end
+	end
 	-- licznik odległości na żywo za punktem K
 	if ph == "flight" and jr.liveDist then
 		UI.JumpHud.LiveDistance(jr.liveDist, jr.pendingK)
@@ -7064,6 +7389,12 @@ function JC.Start(hillId, mode)
 		redT = 1.2 + math.random() * 1.6,
 		windWait = windy and (2 + math.random() * 1.5) or (math.random() < 0.2 and 1.5 + math.random() or 0),
 	}
+	-- tytuł nad głową (⭐ poziom) chowamy u siebie na czas skoku, żeby nie zasłaniał ujęć
+	local head = char:FindFirstChild("Head")
+	jr.titleBB = head and head:FindFirstChild("TytulGracza")
+	if jr.titleBB then
+		jr.titleBB.Enabled = false
+	end
 	if jr.tutorial then
 		-- w samouczku krótko na czerwonym i bez czekania na wiatr
 		jr.sig.redT = 1.5
@@ -7156,7 +7487,7 @@ end
 
 return JC
 ]]></ProtectedString></Properties></Item>
-<Item class="ModuleScript" referent="RBX0000000F"><Properties><string name="Name">Poses</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ModuleScript" referent="RBX00000010"><Properties><string name="Name">Poses</string><ProtectedString name="Source"><![CDATA[--[[
 	Poses (ModuleScript)  –  StarterPlayerScripts > SkiClient > Poses
 	Proceduralna animacja skoczka (postać R15): ustawia stawy (Motor6D.Transform)
 	w pozycje: siedzenie na belce, pozycja najazdowa, wybicie, sylwetka w locie
@@ -7380,7 +7711,7 @@ end
 
 return Poses
 ]]></ProtectedString></Properties></Item>
-<Item class="ModuleScript" referent="RBX00000010"><Properties><string name="Name">Replay</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ModuleScript" referent="RBX00000011"><Properties><string name="Name">Replay</string><ProtectedString name="Source"><![CDATA[--[[
 	Replay (ModuleScript)  –  StarterPlayerScripts > SkiClient > Replay
 	Filmowa powtórka po skoku: nagrywa ruch skoczka, a potem odtwarza go na kopii
 	postaci w 3 ujęciach (wybicie w zwolnionym tempie, lot, lądowanie).
@@ -7576,9 +7907,98 @@ function Replay.Play(rec, opts)
 	end
 end
 
+---------------------------------------------------------------------
+-- DUCH REKORDU: półprzezroczysta kopia skoczka odtwarzająca najlepszy skok z tej sesji
+-- (tylko lokalnie, u gracza). frames = klatki z Replay.NewRecorder.
+---------------------------------------------------------------------
+function Replay.NewGhost(char, frames)
+	if not char or not frames or #frames < 20 then return nil end
+	-- czas liczony od pierwszej klatki rozbiegu
+	local t0
+	for _, f in ipairs(frames) do
+		if f.phase == "inrun" then
+			t0 = f.t
+			break
+		end
+	end
+	if not t0 then return nil end
+	char.Archivable = true
+	local ok, clone = pcall(function()
+		return char:Clone()
+	end)
+	char.Archivable = false
+	if not ok or not clone then return nil end
+	for _, d in ipairs(clone:GetDescendants()) do
+		if d:IsA("BaseScript") or d:IsA("ProximityPrompt") or d:IsA("Sound") or d:IsA("BillboardGui") or d:IsA("SurfaceGui") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.CastShadow = false
+			d.CollisionGroup = "Skoczkowie"
+			d.LocalTransparencyModifier = 0
+			if d.Transparency < 1 then
+				d.Transparency = 1 - (1 - d.Transparency) * 0.4
+			end
+		elseif d:IsA("Decal") then
+			d.Transparency = 0.6
+		end
+	end
+	local hum = clone:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		hum.PlatformStand = true
+		local animator = hum:FindFirstChildOfClass("Animator")
+		if animator then animator:Destroy() end
+	end
+	local root = clone:FindFirstChild("HumanoidRootPart")
+	if not root then
+		clone:Destroy()
+		return nil
+	end
+	root.Anchored = true
+	local wL, wR
+	for _, d in ipairs(clone:GetDescendants()) do
+		if d:IsA("Weld") and d.Name == "SkiWeldL" then wL = d end
+		if d:IsA("Weld") and d.Name == "SkiWeldP" then wR = d end
+	end
+	local hl = Instance.new("Highlight")
+	hl.FillColor = Color3.fromRGB(120, 210, 255)
+	hl.OutlineColor = Color3.fromRGB(200, 240, 255)
+	hl.FillTransparency = 0.75
+	hl.OutlineTransparency = 0.35
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded
+	hl.Parent = clone
+	clone.Name = "DuchRekordu"
+	local motors = Poses.Collect(clone)
+	root.CFrame = frames[1].cf
+	clone.Parent = workspace
+
+	local ghost = {}
+	function ghost.Update(_, tSinceInrun)
+		if not clone.Parent then return end
+		local a, b, f = sample(frames, t0 + tSinceInrun)
+		root.CFrame = a.cf:Lerp(b.cf, f)
+		if wL and a.l and b.l then wL.C0 = a.l:Lerp(b.l, f) end
+		if wR and a.r and b.r then wR.C0 = a.r:Lerp(b.r, f) end
+		if motors then
+			if a.pose and b.pose then
+				Poses.Apply(motors, Poses.Approach(a.pose, b.pose, f))
+			elseif a.pose then
+				Poses.Apply(motors, a.pose)
+			end
+		end
+	end
+	function ghost.Destroy()
+		clone:Destroy()
+	end
+	return ghost
+end
+
 return Replay
 ]]></ProtectedString></Properties></Item>
-<Item class="ModuleScript" referent="RBX00000011"><Properties><string name="Name">Sfx</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ModuleScript" referent="RBX00000012"><Properties><string name="Name">Sfx</string><ProtectedString name="Source"><![CDATA[--[[
 	Sfx (ModuleScript) – StarterPlayerScripts > SkiClient > Sfx
 	Dźwięki gry po stronie klienta. Numery audio są w Config.Sounds:
 	Id = 0 oznacza „wyłączone” – wtedy grany jest wbudowany dźwięk Robloxa (Fallback), jeśli jest.
@@ -7685,7 +8105,7 @@ end
 
 return Sfx
 ]]></ProtectedString></Properties></Item>
-<Item class="ModuleScript" referent="RBX00000012"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[--[[
+<Item class="ModuleScript" referent="RBX00000013"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[--[[
 	UI (ModuleScript)  –  StarterPlayerScripts > SkiClient > UI
 	Cały interfejs gry tworzony z kodu: monety, nagroda dzienna, wybór skoczni,
 	sklep ze sprzętem, sklep Robux, pomoc, HUD skoku, tablica wyników, powiadomienia.
@@ -7918,6 +8338,31 @@ local function refreshHills()
 			closeAll()
 			callbacks.onJump("ARENA")
 		end)
+	end
+	-- szybki konkurs: ty + 9 rywali, 2 serie (na odblokowanych skoczniach)
+	do
+		local qc = new("Frame", {
+			Parent = list, Size = UDim2.new(1, -8, 0, 96), BackgroundColor3 = Color3.fromRGB(60, 30, 90), LayoutOrder = -1, ZIndex = 5,
+		}, { corner(12), stroke(Color3.fromRGB(200, 120, 255), 2) })
+		label({
+			Parent = qc, Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, -32, 0, 30),
+			Text = "🏁 SZYBKI KONKURS – ty + 9 rywali, 2 serie, nagroda za miejsce", TextSize = 20, Font = Enum.Font.GothamBlack,
+			TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6,
+		})
+		local row = new("Frame", {
+			Parent = qc, Position = UDim2.fromOffset(16, 40), Size = UDim2.new(1, -32, 0, 48), BackgroundTransparency = 1, ZIndex = 6,
+		}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) })
+		for _, hill in ipairs(Config.Hills) do
+			if state.Hills[hill.Id] then
+				button("K-" .. hill.K, Color3.fromRGB(150, 70, 210), {
+					Parent = row, Size = UDim2.fromOffset(110, 48), TextSize = 20, LayoutOrder = hill.Order, ZIndex = 7,
+				}, function()
+					if callbacks and callbacks.onQuick then
+						callbacks.onQuick(hill.Id)
+					end
+				end)
+			end
+		end
 	end
 	for _, hill in ipairs(Config.Hills) do
 		local unlocked = state.Hills[hill.Id]
@@ -8551,6 +8996,15 @@ function UI.ShowResult(res, extra, onAgain)
 		line(string.format("Odległość: %.1f pkt   •   Wiatr: %+.1f pkt   •   Belka %d: %+.1f pkt",
 			res.DistancePoints, res.WindComp, res.Gate or Config.Gates.Base, res.GateComp or 0), 17, C.sub)
 		line(string.format("RAZEM: %.1f pkt", res.Total), 32, C.gold, Enum.Font.GothamBlack, 44)
+		if res.Quick then
+			local q = res.Quick
+			if q.Finished then
+				line(string.format("🏁 Szybki konkurs: MIEJSCE %d z %d  •  +%s 💰", q.Place or 0, q.Count or 0, fmt(q.Prize or 0)),
+					22, C.gold, Enum.Font.GothamBlack)
+			else
+				line(string.format("🏁 Szybki konkurs: po 1. serii miejsce %d z %d", q.Place or 0, q.Count or 0), 20, C.gold, Enum.Font.GothamBlack)
+			end
+		end
 		if res.TourRound then
 			line(string.format("🏆 Konkurs PŚ (%s): miejsce %s z %d", res.TourRound == "r1" and "1. seria" or "finał",
 				tostring(res.TourPlace or "?"), res.TourCount or 0), 20, C.gold, Enum.Font.GothamBlack)
@@ -8614,11 +9068,16 @@ function UI.ShowResult(res, extra, onAgain)
 	end
 	order += 1
 	local row = new("Frame", { Parent = c, Size = UDim2.new(1, 0, 0, 60), BackgroundTransparency = 1, LayoutOrder = order, ZIndex = 5 })
-	button("⛷ SKACZ PONOWNIE", C.green, {
+	local quick = res and res.Quick
+	button(quick and "🏁 DALEJ – KONKURS" or "⛷ SKACZ PONOWNIE", quick and Color3.fromRGB(150, 70, 210) or C.green, {
 		Parent = row, Size = UDim2.new(0.5, -8, 1, 0), ZIndex = 6, TextSize = 20,
 	}, function()
 		m.Visible = false
-		onAgain()
+		if quick then
+			UI.ShowQuick(quick)
+		else
+			onAgain()
+		end
 	end)
 	button("ZAMKNIJ", C.grey, {
 		Parent = row, Size = UDim2.new(0.5, -8, 1, 0), Position = UDim2.new(0.5, 8, 0, 0), ZIndex = 6, TextSize = 20,
@@ -8627,6 +9086,60 @@ function UI.ShowResult(res, extra, onAgain)
 	end)
 	closeAll()
 	m.Visible = true
+end
+
+---------------------------------------------------------------------
+-- SZYBKI KONKURS
+---------------------------------------------------------------------
+function UI.ShowQuick(snap)
+	local m = modals.Quick
+	local c = refs.quickContent
+	if not m or not c or not snap then return end
+	for _, ch in ipairs(c:GetChildren()) do
+		if not ch:IsA("UIListLayout") then ch:Destroy() end
+	end
+	local hill = Config.HillsById[snap.HillId]
+	refs.quickTitle.Text = string.format("🏁 Szybki konkurs – %s K-%d  •  %s", hill and hill.Name or "", hill and hill.K or 0,
+		snap.Finished and "WYNIKI KOŃCOWE" or (snap.Round == 1 and "1. seria" or "seria finałowa"))
+	for i, r in ipairs(snap.Results or {}) do
+		local row = new("Frame", {
+			Parent = c, Size = UDim2.new(1, -10, 0, 40), LayoutOrder = i, ZIndex = 5,
+			BackgroundColor3 = r.Me and Color3.fromRGB(40, 90, 60) or C.panel,
+		}, { corner(8) })
+		local medal = i == 1 and "🥇" or (i == 2 and "🥈" or (i == 3 and "🥉" or tostring(i) .. "."))
+		label({
+			Parent = row, Size = UDim2.new(0.55, 0, 1, 0), Position = UDim2.fromOffset(10, 0), ZIndex = 6, TextSize = 18,
+			Text = medal .. "  " .. r.Name .. (r.Me and "  (TY)" or ""), TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local d = r.R1D and string.format("%.1f m", r.R1D) or "—"
+		if r.R2D then d ..= string.format("  +  %.1f m", r.R2D) end
+		label({
+			Parent = row, Size = UDim2.new(0.28, 0, 1, 0), Position = UDim2.new(0.55, 0, 0, 0), ZIndex = 6, TextSize = 16,
+			Text = r.R1D and d or "czeka na skok", TextColor3 = C.sub, Font = Enum.Font.Gotham,
+		})
+		label({
+			Parent = row, Size = UDim2.new(0.17, -10, 1, 0), Position = UDim2.new(0.83, 0, 0, 0), ZIndex = 6, TextSize = 18,
+			Text = string.format("%.1f", r.Total or 0), TextColor3 = C.gold, TextXAlignment = Enum.TextXAlignment.Right,
+		})
+	end
+	local btn = refs.quickBtn
+	if snap.Finished then
+		btn.Text = string.format("🏆 Miejsce %d  (+%s 💰)  •  ZAGRAJ JESZCZE RAZ", snap.Place or 0, fmt(snap.Prize or 0))
+		refs.quickAction = function()
+			if callbacks and callbacks.onQuick then callbacks.onQuick(snap.HillId) end
+		end
+	else
+		btn.Text = snap.Round == 1 and "⛷ TWÓJ SKOK – 1. SERIA" or string.format("⛷ TWÓJ SKOK – FINAŁ (miejsce %d)", snap.Place or 0)
+		refs.quickAction = function()
+			closeAll()
+			if callbacks and callbacks.onJump then callbacks.onJump(snap.HillId, "quick") end
+		end
+	end
+	closeAll()
+	m.Visible = true
+	if snap.Finished and snap.Top then
+		UI.ShowPodium(snap.Top, nil, "🏁 SZYBKI KONKURS")
+	end
 end
 
 ---------------------------------------------------------------------
@@ -8779,7 +9292,7 @@ function UI.SetTour(snap)
 	tourTick()
 end
 
-function UI.ShowPodium(top, venueId)
+function UI.ShowPodium(top, venueId, title)
 	local venue = Venues.ById[venueId or ""]
 	local f = refs.podium
 	if not f then return end
@@ -8788,7 +9301,8 @@ function UI.ShowPodium(top, venueId)
 		local info = top[i]
 		slotLbl.Text = info and string.format("%s\n%.1f pkt", info.Name, info.Total or 0) or "—"
 	end
-	refs.podiumTitle.Text = string.format("🏆 PODIUM – %s %s", venue and venue.Flag or "", venue and venue.Place or "")
+	refs.podiumTitle.Text = title and ("🏆 PODIUM – " .. title)
+		or string.format("🏆 PODIUM – %s %s", venue and venue.Flag or "", venue and venue.Place or "")
 	f.Visible = true
 	f.Position = UDim2.new(0.5, 0, -0.4, 0)
 	TweenService:Create(f, TweenInfo.new(0.6, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0.12, 0) }):Play()
@@ -9204,6 +9718,22 @@ local function buildMenus()
 		Parent = gscroll, Size = UDim2.new(1, -12, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
 		LayoutOrder = 6, ZIndex = 5,
 	}, { new("UIGridLayout", { CellSize = UDim2.fromOffset(180, 106), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
+
+	-- szybki konkurs
+	local _, qbox = makeModal("Quick", 760, 560, "Szybki konkurs")
+	refs.quickTitle = label({
+		Parent = qbox, Size = UDim2.new(1, 0, 0, 30), Text = "", TextSize = 20, Font = Enum.Font.GothamBlack,
+		TextColor3 = C.gold, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5,
+	})
+	refs.quickContent = new("ScrollingFrame", {
+		Parent = qbox, Size = UDim2.new(1, 0, 1, -110), Position = UDim2.fromOffset(0, 36), BackgroundTransparency = 1,
+		ScrollBarThickness = 6, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 5, BorderSizePixel = 0,
+	}, { new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	refs.quickBtn = button("⛷ TWÓJ SKOK", C.green, {
+		Parent = qbox, Size = UDim2.new(1, 0, 0, 62), Position = UDim2.new(0, 0, 1, -66), TextSize = 22, ZIndex = 6,
+	}, function()
+		if refs.quickAction then refs.quickAction() end
+	end)
 
 	-- powitanie nowego gracza: zaproszenie do samouczka
 	local _, wc = makeModal("Welcome", 600, 400, "Witaj na skoczni!")
