@@ -611,6 +611,77 @@ function UI.JumpHud.Show(visible, info)
 	end
 end
 
+-- duży licznik odległości za punktem K (nil = ukryj); banner = pokaż „ZA PUNKTEM K!”
+function UI.JumpHud.LiveDistance(dist, banner)
+	if not hud or not hud.root then return end
+	if not hud.liveDist then
+		hud.liveDist = label({
+			Parent = hud.root, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.13),
+			Size = UDim2.fromOffset(360, 80), TextSize = 72, Font = Enum.Font.GothamBlack,
+			TextColor3 = Color3.fromRGB(255, 220, 70), Text = "", Visible = false,
+		})
+		new("UIStroke", { Parent = hud.liveDist, Thickness = 3, Color = Color3.fromRGB(40, 28, 0) })
+		hud.kBanner = label({
+			Parent = hud.root, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.25),
+			Size = UDim2.fromOffset(420, 54), TextSize = 40, Font = Enum.Font.GothamBlack,
+			BackgroundColor3 = Color3.fromRGB(220, 35, 45), BackgroundTransparency = 0.05,
+			Text = "ZA PUNKTEM K!", Visible = false,
+		})
+		corner(12).Parent = hud.kBanner
+	end
+	if not dist then
+		hud.liveDist.Visible = false
+		hud.kBanner.Visible = false
+		return
+	end
+	hud.liveDist.Visible = true
+	hud.liveDist.Text = string.format("%.1f m", dist)
+	if banner then
+		hud.kBanner.Visible = true
+		hud.kBanner.Size = UDim2.fromOffset(300, 40)
+		TweenService:Create(hud.kBanner, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Size = UDim2.fromOffset(420, 54) }):Play()
+		local id = (hud.kId or 0) + 1
+		hud.kId = id
+		task.delay(1.8, function()
+			if hud.kId == id then hud.kBanner.Visible = false end
+		end)
+	end
+end
+
+-- monety wlatują do licznika (po skoku)
+function UI.FlyCoins(amount)
+	if not refs.coins or not gui or (amount or 0) <= 0 then return end
+	local n = math.clamp(math.floor(amount / 25), 4, 14)
+	local target = refs.coins.AbsolutePosition + refs.coins.AbsoluteSize / 2
+	local origin = gui.AbsolutePosition
+	local size = gui.AbsoluteSize
+	if size.X <= 0 or size.Y <= 0 then return end
+	local tx, ty = (target.X - origin.X) / size.X, (target.Y - origin.Y) / size.Y
+	for i = 1, n do
+		task.delay(i * 0.06, function()
+			local c = label({
+				Parent = gui, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(44, 44), TextSize = 36,
+				Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * 0.12, 0.55 + (math.random() - 0.5) * 0.1),
+				Text = "💰", ZIndex = 30,
+			})
+			local tw = TweenService:Create(c, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+				{ Position = UDim2.fromScale(tx, ty), TextSize = 22 })
+			tw.Completed:Connect(function()
+				c:Destroy()
+				if i == n and refs.coinsScale then
+					refs.coinsScale.Scale = 1.25
+					TweenService:Create(refs.coinsScale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+				end
+			end)
+			tw:Play()
+			if i % 3 == 1 and callbacks and callbacks.onCoinSound then
+				callbacks.onCoinSound()
+			end
+		end)
+	end
+end
+
 -- samouczek zasłania środek ekranu, więc na ten czas chowa zwykłe komunikaty
 function UI.JumpHud.MuteMessages(on)
 	if hud and hud.message then
@@ -716,6 +787,8 @@ function UI.ShowResult(res, extra, onAgain)
 			coinText ..= string.format("  (x%.2g)", res.Multiplier)
 		end
 		line(coinText, 24, Color3.fromRGB(255, 220, 90))
+		-- monety wlatują do licznika
+		UI.FlyCoins((res.Coins or 0) + (res.RecordBonus or 0) + (res.TutorialReward or 0))
 		if res.TutorialReward and res.TutorialReward > 0 then
 			line("🎁 Samouczek ukończony!  +" .. fmt(res.TutorialReward) .. " 💰", 24, Color3.fromRGB(90, 230, 120), Enum.Font.GothamBlack)
 		end
@@ -1107,6 +1180,7 @@ local function buildMenus()
 		BackgroundColor3 = C.bg, BackgroundTransparency = 0.15,
 	}, { corner(14), stroke() })
 	refs.coins = label({ Parent = top, Size = UDim2.fromScale(1, 1), Text = "💰 ...", TextSize = 28, Font = Enum.Font.GothamBlack })
+	refs.coinsScale = new("UIScale", { Parent = refs.coins })
 	refs.daily = button("🎁 ...", C.panel2, {
 		Parent = menus, Size = UDim2.fromOffset(250, 42), Position = UDim2.fromOffset(16, 132), TextSize = 17,
 	}, function()
@@ -1123,6 +1197,16 @@ local function buildMenus()
 		BackgroundColor3 = C.bg, BackgroundTransparency = 0.25, Text = "☀ Słonecznie", TextSize = 17,
 	})
 	corner(10).Parent = refs.weather
+	-- muzyka w lobby: włącz / wycisz (tylko gdy właściciel wpisał numer muzyki w Config)
+	refs.musicBtn = button("🎵 MUZYKA: WŁ", C.panel2, {
+		Parent = menus, Size = UDim2.fromOffset(170, 44), Position = UDim2.fromOffset(16, 218), TextSize = 16,
+		Visible = callbacks and callbacks.musicAvailable and callbacks.musicAvailable() or false,
+	}, function()
+		if callbacks and callbacks.onToggleMusic then
+			local on = callbacks.onToggleMusic()
+			refs.musicBtn.Text = on and "🎵 MUZYKA: WŁ" or "🔇 MUZYKA: WYŁ"
+		end
+	end)
 
 	-- przyciski główne
 	local col = new("Frame", {

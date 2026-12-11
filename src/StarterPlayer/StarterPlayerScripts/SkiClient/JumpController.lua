@@ -19,6 +19,7 @@ local HillProfile = require(Shared:WaitForChild("HillProfile"))
 local Physics = require(Shared:WaitForChild("Physics"))
 local Commentator = require(script.Parent:WaitForChild("Commentator"))
 local Replay = require(script.Parent:WaitForChild("Replay"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local Poses = require(script.Parent:WaitForChild("Poses"))
 local SkiState = ReplicatedStorage:WaitForChild("SkiState")
 
@@ -716,6 +717,8 @@ local function restoreCharacter(jr, teleport)
 	if jr.resumeAnim then jr.resumeAnim() end
 	if jr.spray then jr.spray:Destroy() end
 	if jr.sndWind then jr.sndWind:Destroy() end
+	Sfx.DuckMusic(false)
+	UI.JumpHud.LiveDistance(nil)
 	cleanupCutscene(jr)
 	setSignal(jr, "off")
 	if jr.signalGui then jr.signalGui.gui:Destroy() end
@@ -729,10 +732,6 @@ local function restoreCharacter(jr, teleport)
 			remotes.JumpEnded:FireServer()
 		end)
 	end)
-	if jr.sndImpact then
-		local snd = jr.sndImpact
-		task.delay(2, function() snd:Destroy() end)
-	end
 	if jr.hrp.Parent then
 		setCharacterHidden(jr, false)
 	end
@@ -860,6 +859,7 @@ local function handlePress()
 			return
 		end
 		jr.phase = "inrun"
+		Sfx.Play("Start")
 		UI.JumpHud.Message("", nil)
 		Commentator.Say("inrun", nil, 2.5)
 	elseif jr.phase == "inrun" then
@@ -949,11 +949,13 @@ local function land(jr, hy, th)
 		local cloud = jr.spray:FindFirstChild("Pyl")
 		if cloud then cloud:Emit(math.floor((landing == "fall" and 40 or 22) * power)) end
 	end
-	if jr.sndImpact then
-		jr.sndImpact.Volume = math.clamp(0.35 + vperp * 0.1, 0.35, 1)
-		jr.sndImpact.PlaybackSpeed = landing == "fall" and 0.7 or 0.9
-		jr.sndImpact:Play()
+	Sfx.Play("Landing", math.clamp(0.45 + vperp * 0.12, 0.45, 1.25), landing == "fall" and 0.7 or 0.9)
+	-- kibice: im dalej za punktem K, tym głośniej
+	if landing ~= "fall" then
+		local rel = (jr.distance or 0) / jr.profile.Hill.K
+		Sfx.Play("Crowd", math.clamp((rel - 0.7) / 0.4, 0.25, 1.2))
 	end
+	UI.JumpHud.LiveDistance(nil)
 	if landing == "fall" then
 		startFall(jr)
 	else
@@ -1001,6 +1003,7 @@ local function step(jr, dt)
 				jr.q = Physics.TakeoffQuality(jr.pressTime, stats.PressWindow)
 				jr.resolved = true
 				jr.vx, jr.vy = Physics.TakeoffVelocity(profile, jr.v, jr.q, false, stats.PushMul)
+				Sfx.Play("Takeoff", 0.5 + 0.5 * jr.q, 0.9 + 0.2 * jr.q)
 				local spd = string.format("%.1f", jr.edgeSpeed)
 				if jr.q >= 0.9 then
 					Commentator.Say("takeoffPerfect", { speed = spd })
@@ -1061,6 +1064,14 @@ local function step(jr, dt)
 		if not jr.saidFlight and jr.t > 1.2 and not jr.crashed then
 			jr.saidFlight = true
 			Commentator.Say(math.abs(jr.bal) > 0.55 and "unstable" or "flight", nil, 2.5)
+		end
+		if jr.x > profile.KX and not jr.crashed then
+			local _, _, arcNow = profile:LandingAt(jr.x)
+			jr.liveDist = arcNow
+			if not jr.pastK then
+				jr.pastK = true
+				jr.pendingK = true
+			end
 		end
 		if not jr.saidLong and jr.x > profile.KX * 0.97 and not jr.crashed then
 			jr.saidLong = true
@@ -1438,7 +1449,9 @@ local function render(jr, dt)
 		jr.camDip *= math.exp(-5 * dt)
 	end
 	if jr.shake and jr.shake > 0.01 then
-		cam.CFrame *= CFrame.Angles(math.random(-100, 100) / 100 * 0.02 * jr.shake, math.random(-100, 100) / 100 * 0.02 * jr.shake, 0)
+		-- wstrząs przesuwa kamerę, nie obraca jej – horyzont zostaje poziomy
+		local a = 0.12 * S * jr.shake
+		cam.CFrame += Vector3.new((math.random() - 0.5) * a, (math.random() - 0.5) * a, (math.random() - 0.5) * a)
 		jr.shake *= math.exp(-6 * dt)
 	end
 	-- śnieg spod nart
@@ -1459,15 +1472,28 @@ local function render(jr, dt)
 	if jr.sndWind then
 		local target = 0
 		if ph == "inrun" or ph == "flight" then
-			target = math.clamp(spd / 28, 0, 1) * 0.55
+			target = math.clamp(spd / 28, 0, 1) * (jr.windVol or 0.55)
 		elseif ph == "outrun" then
-			target = math.clamp(jr.vs / 30, 0, 1) * 0.3
+			target = math.clamp(jr.vs / 30, 0, 1) * (jr.windVol or 0.55) * 0.55
 		end
 		jr.sndWind.Volume = lerp(jr.sndWind.Volume, target, 1 - math.exp(-4 * dt))
 		jr.sndWind.PlaybackSpeed = 0.75 + math.clamp(spd / 60, 0, 0.6)
 	end
 
 	updateTutorial(jr, ph)
+	-- licznik odległości na żywo za punktem K
+	if ph == "flight" and jr.liveDist then
+		UI.JumpHud.LiveDistance(jr.liveDist, jr.pendingK)
+		jr.pendingK = false
+	end
+	-- rekord życiowy: konfetti i fanfara, gdy wynik przyjdzie z serwera
+	if jr.result and jr.result.ok and jr.result.result and jr.result.result.NewRecord and not jr.recordFx and feet then
+		jr.recordFx = true
+		if (jr.result.result.PrevBest or 0) > 0 then
+			confetti(feet + Vector3.new(0, 9 * S, 0), 160)
+			Sfx.Play("Fanfare")
+		end
+	end
 	-- komunikaty z kroku symulacji
 	if jr.pendingMsg then
 		local m = jr.pendingMsg
@@ -1661,20 +1687,8 @@ function JC.Start(hillId, mode)
 	jr.spray = spray
 	clearTracks()
 	-- dźwięki: świst wiatru i uderzenie nart o śnieg
-	local wind = Instance.new("Sound")
-	wind.Name = "SwistWiatru"
-	wind.SoundId = "rbxasset://sounds/action_falling.mp3"
-	wind.Looped = true
-	wind.Volume = 0
-	wind.Parent = workspace.CurrentCamera
-	wind:Play()
-	jr.sndWind = wind
-	local thud = Instance.new("Sound")
-	thud.Name = "Ladowanie"
-	thud.SoundId = "rbxasset://sounds/action_jump_land.mp3"
-	thud.Volume = 0.8
-	thud.Parent = workspace.CurrentCamera
-	jr.sndImpact = thud
+	jr.sndWind, jr.windVol = Sfx.Loop("Wind", workspace.CurrentCamera)
+	Sfx.DuckMusic(true)
 	jr.stats.PressWindow = jr.stats.PressWindow or P.PRESS_WINDOW
 	jr.stats.PushMul = jr.stats.PushMul or 1
 	jr.stats.LandBonus = jr.stats.LandBonus or 0

@@ -31,6 +31,7 @@ SkiState:GetAttributeChangedSignal("ArenaE1"):Connect(syncArena)
 syncArena()
 local UI = require(script:WaitForChild("UI"))
 local JumpController = require(script:WaitForChild("JumpController"))
+local Sfx = require(script:WaitForChild("Sfx"))
 
 UI.Init(remotes, {
 	onJump = function(hillId, mode)
@@ -46,12 +47,34 @@ UI.Init(remotes, {
 	onCycleCamera = function()
 		JumpController.CycleCamera()
 	end,
+	musicAvailable = function()
+		return Sfx.MusicAvailable()
+	end,
+	onToggleMusic = function()
+		local on = not Sfx.IsMusicOn()
+		Sfx.SetMusicOn(on)
+		task.spawn(function()
+			pcall(function()
+				remotes.SetSetting:InvokeServer("Music", on)
+			end)
+		end)
+		return on
+	end,
+	onCoinSound = function()
+		Sfx.Play("Coins")
+	end,
 })
 JumpController.Init(UI, remotes)
 
 local cameraLoaded = false
+local musicLoaded = false
 local function onState(state)
 	UI.SetState(state)
+	if not musicLoaded and state and state.Settings then
+		musicLoaded = true
+		Sfx.SetMusicOn(state.Settings.Music ~= false)
+		Sfx.InitMusic()
+	end
 	if not cameraLoaded and state and state.Settings and state.Settings.Camera then
 		cameraLoaded = true
 		JumpController.SetCameraMode(state.Settings.Camera, false)
