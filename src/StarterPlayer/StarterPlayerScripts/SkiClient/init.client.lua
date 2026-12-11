@@ -63,6 +63,16 @@ UI.Init(remotes, {
 	onCoinSound = function()
 		Sfx.Play("Coins")
 	end,
+	onQuick = function(hillId)
+		local ok, r = pcall(function()
+			return remotes.QuickStart:InvokeServer(hillId)
+		end)
+		if ok and r and r.ok then
+			UI.ShowQuick(r.contest)
+		else
+			UI.Notify(ok and r and r.msg or "Nie udało się rozpocząć konkursu", "warn")
+		end
+	end,
 })
 JumpController.Init(UI, remotes)
 

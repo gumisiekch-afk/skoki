@@ -70,6 +70,7 @@ local function defaultProfile()
 		Stats = {},
 		Achievements = {},
 		Missions = { Day = 0, List = {} },
+		QuickPaid = { T = 0, N = 0 }, -- limit nagradzanych szybkich konkursów (okno godzinowe)
 	}
 end
 

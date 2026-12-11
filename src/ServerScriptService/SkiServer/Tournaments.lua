@@ -16,6 +16,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Venues = require(Shared:WaitForChild("Venues"))
 local HillProfile = require(Shared:WaitForChild("HillProfile"))
 local Physics = require(Shared:WaitForChild("Physics"))
+local Scoring = require(Shared:WaitForChild("Scoring"))
 
 local Tournaments = {}
 
@@ -29,6 +30,7 @@ local registered = {}   -- [userId] = true
 local finalists = {}    -- [userId] = true
 local tourKey = nil
 local tourTotals = {}   -- [userId] = { name, points }
+local bots = {}         -- rywale-boty obecnego konkursu (userId < 0)
 
 local PRIZES = { 6000, 4000, 2500, 1500, 1200, 1000, 900, 800, 700, 600 }
 local PRIZE_TOP30 = 300
@@ -69,6 +71,65 @@ local function setupArena(venue)
 end
 
 ---------------------------------------------------------------------
+-- RYWALE-BOTY
+---------------------------------------------------------------------
+local function makeBots()
+	bots = {}
+	local cfg = Config.Bots
+	local rng = Random.new()
+	local names = table.clone(cfg.Names)
+	for i = 1, math.min(cfg.Count, #names) do
+		local n = table.remove(names, rng:NextInteger(1, #names))
+		table.insert(bots, {
+			-- ujemne ID od -1001, żeby nie kolidowały z graczami testowymi w Studio (-1, -2, …)
+			userId = -1000 - i, name = n[2] .. " " .. n[1], bot = true,
+			skill = rng:NextNumber(cfg.SkillMin, cfg.SkillMax),
+		})
+	end
+end
+
+-- odległość i noty bota wokół punktu K (realistyczny rozrzut, czasem upadek)
+function Tournaments.BotJump(hill, skill, wind, gate, rng)
+	rng = rng or Random.new()
+	local K, HS = hill.K, hill.HS
+	local fall = rng:NextNumber() < 0.04 * (1 - skill) + 0.01
+	local d = K * (0.84 + 0.2 * skill) + rng:NextNumber(-1, 1) * K * 0.05
+	d = math.clamp(d, K * 0.6, HS * 1.03)
+	local landing = fall and "fall" or (rng:NextNumber() < 0.55 + 0.35 * skill and "telemark" or "two")
+	return Scoring.Compute(hill, {
+		distance = d, landing = landing, takeoffQ = 0.6 + 0.4 * skill, balAvg = (1 - skill) * 0.25, balMax = 0.4,
+		wind = wind or 0, gate = gate or Config.Gates.Base,
+	}, rng)
+end
+
+local broadcast -- niżej
+
+local function botJump(bot, round)
+	local hill = Config.HillsById.ARENA
+	if not hill then return end
+	local res = Tournaments.BotJump(hill, bot.skill, State:GetAttribute("Wind_ARENA"), State:GetAttribute("Gate_ARENA"))
+	local e = entries[bot.userId] or { userId = bot.userId, name = bot.name, bot = true }
+	entries[bot.userId] = e
+	e[round] = { d = res.Distance, p = res.Total }
+	broadcast()
+end
+
+-- boty oddają skoki w losowych chwilach serii (jak kolejni zawodnicy)
+local function scheduleBots(round, window)
+	local slot = currentSlot
+	for _, b in ipairs(bots) do
+		if round == "r1" or finalists[b.userId] then
+			task.delay(math.random(6, window), function()
+				local phaseOk = currentPhase and ((round == "r1" and currentPhase.Id == "round1") or (round == "r2" and currentPhase.Id == "final"))
+				if currentSlot == slot and phaseOk then
+					botJump(b, round)
+				end
+			end)
+		end
+	end
+end
+
+---------------------------------------------------------------------
 -- WYNIKI
 ---------------------------------------------------------------------
 local function ranking()
@@ -93,7 +154,7 @@ local function snapshot()
 	local out = {}
 	for i, e in ipairs(list) do
 		out[i] = {
-			UserId = e.userId, Name = e.name, Place = i, Total = e.total,
+			UserId = e.userId, Name = e.name, Place = i, Total = e.total, Bot = e.bot == true,
 			R1D = e.r1 and e.r1.d, R1P = e.r1 and e.r1.p,
 			R2D = e.r2 and e.r2.d, R2P = e.r2 and e.r2.p,
 		}
@@ -124,7 +185,7 @@ local function snapshot()
 	}
 end
 
-local function broadcast()
+function broadcast()
 	deps.TourUpdate:FireAllClients(snapshot())
 end
 
@@ -139,6 +200,7 @@ local function onRound1()
 	end
 	deps.notifyAll(string.format("🏆 %s %s – START 1. SERII! Masz jeden skok (belka %d).",
 		currentVenue.Flag, currentVenue.Place, State:GetAttribute("Gate_ARENA") or 10), "good")
+	scheduleBots("r1", 200)
 end
 
 local function onFinal()
@@ -154,12 +216,19 @@ local function onFinal()
 		State:SetAttribute("Gate_ARENA", deps.IdealGate(hill))
 	end
 	deps.notifyAll(string.format("🏆 %s – SERIA FINAŁOWA! Startuje najlepsza %d.", currentVenue.Place, Venues.Schedule.Finalists), "good")
+	scheduleBots("r2", 150)
 end
 
 local function onCeremony()
 	local list = ranking()
-	if #list == 0 then
-		deps.notifyAll("🏆 Konkurs w " .. currentVenue.Place .. " bez uczestników. Następny za kilka minut!", "info")
+	local humans = 0
+	for _, e in ipairs(list) do
+		if not e.bot then humans += 1 end
+	end
+	if humans == 0 then
+		local winner = list[1]
+		deps.notifyAll("🏆 Konkurs w " .. currentVenue.Place .. (winner and (" wygrał " .. winner.name) or " bez uczestników")
+			.. ". Zapisz się na następny i pokonaj rywali!", "info")
 		return
 	end
 	local names = {}
@@ -167,6 +236,8 @@ local function onCeremony()
 		local player = Players:GetPlayerByUserId(e.userId)
 		local data = player and deps.DataManager.Get(player)
 		if data then
+			-- nagroda zależy od prawdziwego miejsca wśród graczy i botów (samotny gracz nie dostaje już
+			-- automatycznie nagrody za 1. miejsce – musi pokonać rywali)
 			local coins = PRIZES[place] or (place <= 30 and PRIZE_TOP30 or PRIZE_START)
 			coins = math.floor(coins * deps.Monetization.CoinMultiplier(player))
 			local wc = Venues.WCPoints[place] or 0
@@ -181,7 +252,8 @@ local function onCeremony()
 			deps.SubmitWC(player, data.WCPoints)
 			deps.notify(player, string.format("🏅 Zająłeś %d. miejsce! +%d pkt PŚ, +%s monet", place, wc, tostring(coins)), "good")
 		end
-		if tourKey then
+		-- klasyfikacja cyklu tylko dla graczy: boty co konkurs są losowane od nowa
+		if tourKey and not e.bot then
 			local t = tourTotals[e.userId] or { name = e.name, points = 0 }
 			t.points = math.floor((t.points + e.total) * 10 + 0.5) / 10
 			tourTotals[e.userId] = t
@@ -219,6 +291,7 @@ local function startSlot(slot)
 	currentSlot = slot
 	currentVenue = Venues.VenueForSlot(slot)
 	entries, registered, finalists = {}, {}, {}
+	makeBots()
 	if currentVenue.Tour ~= tourKey then
 		tourKey = currentVenue.Tour
 		tourTotals = {}

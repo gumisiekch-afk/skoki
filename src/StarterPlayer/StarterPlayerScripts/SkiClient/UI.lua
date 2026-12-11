@@ -232,6 +232,41 @@ local function refreshHills()
 			callbacks.onJump("ARENA")
 		end)
 	end
+	-- szybki konkurs: ty + 9 rywali, 2 serie (na odblokowanych skoczniach)
+	do
+		local qc = new("Frame", {
+			Parent = list, Size = UDim2.new(1, -8, 0, 96), BackgroundColor3 = Color3.fromRGB(60, 30, 90), LayoutOrder = -1, ZIndex = 5,
+		}, { corner(12), stroke(Color3.fromRGB(200, 120, 255), 2) })
+		label({
+			Parent = qc, Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, -32, 0, 30),
+			Text = "🏁 SZYBKI KONKURS – ty + 9 rywali, 2 serie, nagroda za miejsce (5 na godzinę)", TextSize = 18, Font = Enum.Font.GothamBlack,
+			TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6,
+		})
+		local row = new("Frame", {
+			Parent = qc, Position = UDim2.fromOffset(16, 40), Size = UDim2.new(1, -32, 0, 48), BackgroundTransparency = 1, ZIndex = 6,
+		}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) })
+		-- trwający konkurs (np. po zamknięciu okna wyniku) – wróć do tabeli
+		if refs.quickActive then
+			button("↩ WRÓĆ DO KONKURSU", C.green, {
+				Parent = row, Size = UDim2.fromOffset(230, 48), TextSize = 18, LayoutOrder = -1, ZIndex = 7,
+			}, function()
+				if callbacks and callbacks.onQuick then
+					callbacks.onQuick("resume")
+				end
+			end)
+		end
+		for _, hill in ipairs(Config.Hills) do
+			if state.Hills[hill.Id] then
+				button("K-" .. hill.K, Color3.fromRGB(150, 70, 210), {
+					Parent = row, Size = UDim2.fromOffset(110, 48), TextSize = 20, LayoutOrder = hill.Order, ZIndex = 7,
+				}, function()
+					if callbacks and callbacks.onQuick then
+						callbacks.onQuick(hill.Id)
+					end
+				end)
+			end
+		end
+	end
 	for _, hill in ipairs(Config.Hills) do
 		local unlocked = state.Hills[hill.Id]
 		local card = new("Frame", {
@@ -286,6 +321,7 @@ local function refreshHills()
 		end
 	end
 end
+refs.refreshHills = refreshHills
 
 ---------------------------------------------------------------------
 -- SKLEP ZE SPRZĘTEM
@@ -864,6 +900,15 @@ function UI.ShowResult(res, extra, onAgain)
 		line(string.format("Odległość: %.1f pkt   •   Wiatr: %+.1f pkt   •   Belka %d: %+.1f pkt",
 			res.DistancePoints, res.WindComp, res.Gate or Config.Gates.Base, res.GateComp or 0), 17, C.sub)
 		line(string.format("RAZEM: %.1f pkt", res.Total), 32, C.gold, Enum.Font.GothamBlack, 44)
+		if res.Quick then
+			local q = res.Quick
+			if q.Finished then
+				line(string.format("🏁 Szybki konkurs: MIEJSCE %d z %d  •  +%s 💰", q.Place or 0, q.Count or 0, fmt(q.Prize or 0)),
+					22, C.gold, Enum.Font.GothamBlack)
+			else
+				line(string.format("🏁 Szybki konkurs: po 1. serii miejsce %d z %d", q.Place or 0, q.Count or 0), 20, C.gold, Enum.Font.GothamBlack)
+			end
+		end
 		if res.TourRound then
 			line(string.format("🏆 Konkurs PŚ (%s): miejsce %s z %d", res.TourRound == "r1" and "1. seria" or "finał",
 				tostring(res.TourPlace or "?"), res.TourCount or 0), 20, C.gold, Enum.Font.GothamBlack)
@@ -927,11 +972,16 @@ function UI.ShowResult(res, extra, onAgain)
 	end
 	order += 1
 	local row = new("Frame", { Parent = c, Size = UDim2.new(1, 0, 0, 60), BackgroundTransparency = 1, LayoutOrder = order, ZIndex = 5 })
-	button("⛷ SKACZ PONOWNIE", C.green, {
+	local quick = res and res.Quick
+	button(quick and "🏁 DALEJ – KONKURS" or "⛷ SKACZ PONOWNIE", quick and Color3.fromRGB(150, 70, 210) or C.green, {
 		Parent = row, Size = UDim2.new(0.5, -8, 1, 0), ZIndex = 6, TextSize = 20,
 	}, function()
 		m.Visible = false
-		onAgain()
+		if quick then
+			UI.ShowQuick(quick)
+		else
+			onAgain()
+		end
 	end)
 	button("ZAMKNIJ", C.grey, {
 		Parent = row, Size = UDim2.new(0.5, -8, 1, 0), Position = UDim2.new(0.5, 8, 0, 0), ZIndex = 6, TextSize = 20,
@@ -940,6 +990,72 @@ function UI.ShowResult(res, extra, onAgain)
 	end)
 	closeAll()
 	m.Visible = true
+end
+
+---------------------------------------------------------------------
+-- SZYBKI KONKURS
+---------------------------------------------------------------------
+function UI.ShowQuick(snap)
+	local m = modals.Quick
+	local c = refs.quickContent
+	if not m or not c or not snap then return end
+	for _, ch in ipairs(c:GetChildren()) do
+		if not ch:IsA("UIListLayout") then ch:Destroy() end
+	end
+	local hill = Config.HillsById[snap.HillId]
+	local wasActive = refs.quickActive
+	refs.quickActive = not snap.Finished
+	if wasActive ~= refs.quickActive and refs.refreshHills then
+		refs.refreshHills()
+	end
+	local prizeInfo
+	if snap.Paid == false then
+		prizeInfo = string.format("towarzyski – nagrody znów za %d min", snap.ResetMin or 60)
+	elseif snap.PaidLeft then
+		prizeInfo = string.format("z nagrodą (zostało %d/h)", snap.PaidLeft)
+	end
+	refs.quickTitle.Text = string.format("🏁 %s K-%d  •  %s%s", hill and hill.Name or "", hill and hill.K or 0,
+		snap.Finished and "WYNIKI KOŃCOWE" or (snap.Round == 1 and "1. seria" or "seria finałowa"),
+		prizeInfo and ("  •  " .. prizeInfo) or "")
+	for i, r in ipairs(snap.Results or {}) do
+		local row = new("Frame", {
+			Parent = c, Size = UDim2.new(1, -10, 0, 40), LayoutOrder = i, ZIndex = 5,
+			BackgroundColor3 = r.Me and Color3.fromRGB(40, 90, 60) or C.panel,
+		}, { corner(8) })
+		local medal = i == 1 and "🥇" or (i == 2 and "🥈" or (i == 3 and "🥉" or tostring(i) .. "."))
+		label({
+			Parent = row, Size = UDim2.new(0.55, 0, 1, 0), Position = UDim2.fromOffset(10, 0), ZIndex = 6, TextSize = 18,
+			Text = medal .. "  " .. r.Name .. (r.Me and "  (TY)" or ""), TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local d = r.R1D and string.format("%.1f m", r.R1D) or "—"
+		if r.R2D then d ..= string.format("  +  %.1f m", r.R2D) end
+		label({
+			Parent = row, Size = UDim2.new(0.28, 0, 1, 0), Position = UDim2.new(0.55, 0, 0, 0), ZIndex = 6, TextSize = 16,
+			Text = r.R1D and d or "czeka na skok", TextColor3 = C.sub, Font = Enum.Font.Gotham,
+		})
+		label({
+			Parent = row, Size = UDim2.new(0.17, -10, 1, 0), Position = UDim2.new(0.83, 0, 0, 0), ZIndex = 6, TextSize = 18,
+			Text = string.format("%.1f", r.Total or 0), TextColor3 = C.gold, TextXAlignment = Enum.TextXAlignment.Right,
+		})
+	end
+	local btn = refs.quickBtn
+	if snap.Finished then
+		btn.Text = string.format("🏆 Miejsce %d  (+%s 💰)  •  ZAGRAJ JESZCZE RAZ", snap.Place or 0, fmt(snap.Prize or 0))
+		refs.quickAction = function()
+			if callbacks and callbacks.onQuick then callbacks.onQuick(snap.HillId) end
+		end
+	else
+		btn.Text = snap.Round == 1 and "⛷ TWÓJ SKOK – 1. SERIA" or string.format("⛷ TWÓJ SKOK – FINAŁ (miejsce %d)", snap.Place or 0)
+		refs.quickAction = function()
+			closeAll()
+			if callbacks and callbacks.onJump then callbacks.onJump(snap.HillId, "quick") end
+		end
+	end
+	closeAll()
+	m.Visible = true
+	if snap.Finished and snap.Top then
+		UI.ShowPodium(snap.Top, nil, "🏁 SZYBKI KONKURS")
+	end
 end
 
 ---------------------------------------------------------------------
@@ -1092,7 +1208,7 @@ function UI.SetTour(snap)
 	tourTick()
 end
 
-function UI.ShowPodium(top, venueId)
+function UI.ShowPodium(top, venueId, title)
 	local venue = Venues.ById[venueId or ""]
 	local f = refs.podium
 	if not f then return end
@@ -1101,7 +1217,8 @@ function UI.ShowPodium(top, venueId)
 		local info = top[i]
 		slotLbl.Text = info and string.format("%s\n%.1f pkt", info.Name, info.Total or 0) or "—"
 	end
-	refs.podiumTitle.Text = string.format("🏆 PODIUM – %s %s", venue and venue.Flag or "", venue and venue.Place or "")
+	refs.podiumTitle.Text = title and ("🏆 PODIUM – " .. title)
+		or string.format("🏆 PODIUM – %s %s", venue and venue.Flag or "", venue and venue.Place or "")
 	f.Visible = true
 	f.Position = UDim2.new(0.5, 0, -0.4, 0)
 	TweenService:Create(f, TweenInfo.new(0.6, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0.12, 0) }):Play()
@@ -1517,6 +1634,22 @@ local function buildMenus()
 		Parent = gscroll, Size = UDim2.new(1, -12, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
 		LayoutOrder = 6, ZIndex = 5,
 	}, { new("UIGridLayout", { CellSize = UDim2.fromOffset(180, 106), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
+
+	-- szybki konkurs
+	local _, qbox = makeModal("Quick", 760, 560, "Szybki konkurs")
+	refs.quickTitle = label({
+		Parent = qbox, Size = UDim2.new(1, 0, 0, 30), Text = "", TextSize = 20, Font = Enum.Font.GothamBlack,
+		TextColor3 = C.gold, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5,
+	})
+	refs.quickContent = new("ScrollingFrame", {
+		Parent = qbox, Size = UDim2.new(1, 0, 1, -110), Position = UDim2.fromOffset(0, 36), BackgroundTransparency = 1,
+		ScrollBarThickness = 6, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 5, BorderSizePixel = 0,
+	}, { new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	refs.quickBtn = button("⛷ TWÓJ SKOK", C.green, {
+		Parent = qbox, Size = UDim2.new(1, 0, 0, 62), Position = UDim2.new(0, 0, 1, -66), TextSize = 22, ZIndex = 6,
+	}, function()
+		if refs.quickAction then refs.quickAction() end
+	end)
 
 	-- powitanie nowego gracza: zaproszenie do samouczka
 	local _, wc = makeModal("Welcome", 600, 400, "Witaj na skoczni!")
