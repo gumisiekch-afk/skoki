@@ -163,7 +163,9 @@ Config.Hills = {
 		Alpha = 35, E1 = 29.3, R1 = 85, Gamma = 10.5, T = 6.0,
 		S = 2.4, Beta = 35, Beta0 = 8, XP = 0.45, XL = 1.05, XU = 1.55,
 		MeterValue = 2.0, BasePoints = 60, WindFactor = 8.0, GateFactor = 4.5,
-		Price = 1500, CoinMult = 1.35, WindMin = -1.3, WindMax = 2.0,
+		Price = 2500, CoinMult = 1.35, WindMin = -1.3, WindMax = 2.0,
+		-- albo za darmo: BeyondK ustanych skoków za punktem K na skoczni Hill (etap 4 – szybsza progresja)
+		Challenge = { Hill = "K60", BeyondK = 3 },
 	},
 	{
 		Id = "K125", Order = 3, Name = "Skocznia Duża",
@@ -171,7 +173,8 @@ Config.Hills = {
 		Alpha = 35, E1 = 38.0, R1 = 100, Gamma = 11.0, T = 6.5,
 		S = 3.0, Beta = 35, Beta0 = 8, XP = 0.45, XL = 1.05, XU = 1.55,
 		MeterValue = 1.8, BasePoints = 60, WindFactor = 9.0, GateFactor = 6.0,
-		Price = 6000, CoinMult = 1.8, WindMin = -1.5, WindMax = 2.2,
+		Price = 9000, CoinMult = 1.8, WindMin = -1.5, WindMax = 2.2,
+		Challenge = { Hill = "K95", BeyondK = 5 },
 	},
 	{
 		Id = "K200", Order = 4, Name = "Skocznia Mamucia",
@@ -179,7 +182,8 @@ Config.Hills = {
 		Alpha = 37, E1 = 55.1, R1 = 120, Gamma = 11.0, T = 7.0,
 		S = 4.0, Beta = 34, Beta0 = 8, XP = 0.45, XL = 1.10, XU = 1.60,
 		MeterValue = 1.2, BasePoints = 120, WindFactor = 12.0, GateFactor = 8.0,
-		Price = 20000, CoinMult = 2.0, WindMin = -1.8, WindMax = 2.5,
+		Price = 25000, CoinMult = 2.0, WindMin = -1.8, WindMax = 2.5,
+		Challenge = { Hill = "K125", BeyondK = 8 },
 	},
 }
 
