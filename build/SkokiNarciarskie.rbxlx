@@ -15,6 +15,14 @@ local Config = {}
 Config.SCALE = 3          -- ile studów to 1 metr (fizyka liczona jest w metrach)
 Config.GROUND_Y = 0       -- wysokość terenu w strefie lobby
 Config.GROUND_TOP = Config.GROUND_Y - 2.5 -- wierzch wypełnienia terenu (po zaokrągleniu wypada tuż pod wybiegiem)
+
+-- SAMOUCZEK I TRYB ŁATWY
+-- Samouczek: pierwszy skok nowego gracza (TotalJumps == 0) na skoczni HillId; nagrodę przyznaje serwer raz.
+Config.Tutorial = { HillId = "K60", Reward = 500 }
+-- Tryb Łatwy to pomoc w sterowaniu (nie dłuższe skoki): szersze okno wybicia, automatyczna równowaga,
+-- wyraźna podpowiedź telemarku. Domyślnie włączony przez pierwsze AutoJumps skoków.
+-- Skoki w Łatwym nie liczą się do rankingów, a w turniejach zawsze obowiązuje Normalny.
+Config.Easy = { AutoJumps = 10, PressWindowMul = 1.8, AutoBalance = 2.2 }
 Config.HILL_SPACING = 190 -- odstęp między skoczniami (studs, oś Z)
 Config.LANDING_WIDTH = 26 -- szerokość zeskoku (m)
 Config.INRUN_WIDTH = 3.4  -- szerokość rozbiegu (m)
@@ -1083,6 +1091,17 @@ local function updateLeaderstats(player, data)
 	ls.Rekord.Value = best
 end
 
+-- tryb Łatwy: wybór gracza ("easy"/"normal") albo automatycznie przez pierwsze skoki
+local function isEasy(data)
+	local d = data.Settings and data.Settings.Difficulty
+	if d == "easy" then
+		return true
+	elseif d == "normal" then
+		return false
+	end
+	return (data.TotalJumps or 0) < Config.Easy.AutoJumps
+end
+
 local function buildState(player)
 	local data = DataManager.Get(player)
 	if not data then
@@ -1101,6 +1120,9 @@ local function buildState(player)
 		DailyStreak = data.DailyStreak,
 		Skills = data.Skills,
 		Settings = data.Settings,
+		EasyActive = isEasy(data),
+		Difficulty = (data.Settings and data.Settings.Difficulty) or "auto",
+		TutorialDone = data.TutorialDone == true,
 		Bought = data.Bought or {},
 		WCPoints = data.WCPoints or 0,
 		Podiums = data.Podiums or 0,
@@ -1566,7 +1588,14 @@ StartJump.OnServerInvoke = function(player, hillId, mode)
 	local temp = isArena and (State:GetAttribute("Temp_ARENA") or -5) or (State:GetAttribute("Temp") or -5)
 	local maxD = Physics.MaxDistance(hillId, stats, wind + 0.6 * gust, gate, temp) * 1.05 + 3
 	local id = HttpService:GenerateGUID(false)
-	sessions[player] = { id = id, hillId = hillId, t0 = os.clock(), wind = wind, maxD = maxD, gate = gate, tour = tourRound }
+	-- tryb Łatwy nie obowiązuje w turnieju; samouczek tylko przy pierwszym skoku na K-60
+	local easy = mode ~= "tour" and isEasy(data)
+	local tutorial = mode ~= "tour" and not data.TutorialDone and (data.TotalJumps or 0) == 0
+		and hillId == Config.Tutorial.HillId
+	sessions[player] = {
+		id = id, hillId = hillId, t0 = os.clock(), wind = wind, maxD = maxD, gate = gate, tour = tourRound,
+		easy = easy, tutorial = tutorial,
+	}
 	ending[player] = nil
 	setGearVisible(player, true)
 	applySuit(player, true)
@@ -1582,6 +1611,7 @@ StartJump.OnServerInvoke = function(player, hillId, mode)
 		ok = true, jumpId = id, wind = wind, gust = gust, weather = weather.Id, stats = stats,
 		gate = gate, temp = temp, side = State:GetAttribute("Side_" .. hillId) or 0,
 		tour = tourRound, venue = isArena and State:GetAttribute("ArenaVenue") or nil,
+		easy = easy, tutorial = tutorial,
 	}
 end
 
@@ -1656,7 +1686,8 @@ FinishJump.OnServerInvoke = function(player, payload)
 		if prevBest > 0 then
 			bonus = R.RecordBonus * math.min(hill.Order, 4)
 		end
-		if s.hillId ~= "ARENA" then
+		-- skoki w trybie Łatwym nie trafiają do rankingów
+		if s.hillId ~= "ARENA" and not s.easy then
 			Leaderboards.Submit(player, s.hillId, res.Distance)
 		end
 	end
@@ -1664,6 +1695,13 @@ FinishJump.OnServerInvoke = function(player, payload)
 		data.BestPoints[s.hillId] = res.Total
 	end
 	data.Coins += coins + bonus
+	-- nagroda za samouczek: tylko raz, decyduje serwer
+	local tutorialReward = 0
+	if s.tutorial and not data.TutorialDone then
+		data.TutorialDone = true
+		tutorialReward = Config.Tutorial.Reward
+		data.Coins += tutorialReward
+	end
 	data.TotalJumps += 1
 	DataManager.MarkDirty(player)
 	pushState(player)
@@ -1682,6 +1720,8 @@ FinishJump.OnServerInvoke = function(player, payload)
 	res.Multiplier = mult
 	res.Wind = s.wind
 	res.HillId = s.hillId
+	res.Easy = s.easy
+	res.TutorialReward = tutorialReward
 	return { ok = true, result = res }
 end
 
@@ -1802,9 +1842,16 @@ UpgradeSkill.OnServerInvoke = function(player, skillId)
 end
 
 local VALID_CAMERA = { behind = true, first = true, tv = true }
+local VALID_DIFFICULTY = { easy = true, normal = true }
 SetSetting.OnServerInvoke = function(player, key, value)
 	local data = DataManager.Get(player)
 	if not data then return false end
+	if key == "Difficulty" and VALID_DIFFICULTY[value] then
+		data.Settings.Difficulty = value
+		DataManager.MarkDirty(player)
+		pushState(player)
+		return true
+	end
 	if key == "Camera" and VALID_CAMERA[value] then
 		data.Settings.Camera = value
 		DataManager.MarkDirty(player)
@@ -2123,6 +2170,7 @@ local function defaultProfile()
 		Podiums = 0,
 		Starts = 0,
 		TourWins = 0,
+		TutorialDone = false,
 	}
 end
 
@@ -5334,6 +5382,172 @@ local function cleanupCutscene(jr)
 	cut.effects = {}
 end
 
+
+---------------------------------------------------------------------
+-- SAMOUCZEK I PODPOWIEDZI TRYBU ŁATWEGO (duże ikony, mało tekstu)
+---------------------------------------------------------------------
+local function touchOnly()
+	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+end
+
+local function makeTutorialGui()
+	local sg = Instance.new("ScreenGui")
+	sg.Name = "Samouczek"
+	sg.ResetOnSpawn = false
+	sg.IgnoreGuiInset = true
+	sg.DisplayOrder = 12
+	local box = Instance.new("Frame")
+	box.AnchorPoint = Vector2.new(0.5, 0.5)
+	box.Position = UDim2.fromScale(0.5, 0.36)
+	box.Size = UDim2.fromOffset(560, 210)
+	box.BackgroundColor3 = Color3.fromRGB(12, 16, 28)
+	box.BackgroundTransparency = 0.25
+	box.Visible = false
+	box.Parent = sg
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 22)
+	c.Parent = box
+	local st = Instance.new("UIStroke")
+	st.Thickness = 3
+	st.Color = Color3.fromRGB(255, 210, 60)
+	st.Parent = box
+	local icon = Instance.new("TextLabel")
+	icon.BackgroundTransparency = 1
+	icon.Size = UDim2.new(1, 0, 0, 84)
+	icon.Position = UDim2.fromOffset(0, 8)
+	icon.Font = Enum.Font.GothamBlack
+	icon.TextSize = 72
+	icon.TextColor3 = Color3.new(1, 1, 1)
+	icon.Parent = box
+	local title = Instance.new("TextLabel")
+	title.BackgroundTransparency = 1
+	title.Size = UDim2.new(1, -24, 0, 52)
+	title.Position = UDim2.fromOffset(12, 94)
+	title.Font = Enum.Font.GothamBlack
+	title.TextSize = 40
+	title.TextScaled = false
+	title.TextColor3 = Color3.fromRGB(255, 220, 70)
+	title.Parent = box
+	local ts = Instance.new("UIStroke")
+	ts.Thickness = 2
+	ts.Color = Color3.fromRGB(40, 30, 0)
+	ts.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	ts.Parent = title
+	local sub = Instance.new("TextLabel")
+	sub.BackgroundTransparency = 1
+	sub.Size = UDim2.new(1, -24, 0, 52)
+	sub.Position = UDim2.fromOffset(12, 148)
+	sub.Font = Enum.Font.GothamBold
+	sub.TextSize = 22
+	sub.TextWrapped = true
+	sub.TextColor3 = Color3.fromRGB(220, 228, 245)
+	sub.Parent = box
+	local scale = Instance.new("UIScale")
+	scale.Parent = box
+	sg.Parent = player:WaitForChild("PlayerGui")
+	return { gui = sg, box = box, icon = icon, title = title, sub = sub, stroke = st, scale = scale, key = nil }
+end
+
+local function tutShow(jr, key, icon, title, sub, color)
+	local t = jr.tut
+	if not t then return end
+	if not t.box.Visible then
+		UI.JumpHud.MuteMessages(true)
+	end
+	t.box.Visible = true
+	if t.key ~= key then
+		t.key = key
+		t.icon.Text = icon
+		t.title.Text = title
+		t.sub.Text = sub or ""
+		t.title.TextColor3 = color or Color3.fromRGB(255, 220, 70)
+		t.stroke.Color = color or Color3.fromRGB(255, 210, 60)
+	end
+	-- delikatne pulsowanie, żeby przyciągało wzrok
+	t.scale.Scale = 1 + 0.05 * math.sin(os.clock() * 8)
+end
+
+local function tutHide(jr)
+	local t = jr.tut
+	if t then
+		if t.box.Visible then
+			UI.JumpHud.MuteMessages(false)
+		end
+		t.box.Visible = false
+		t.key = nil
+	end
+end
+
+-- wywoływane co klatkę: decyduje, co pokazać i czy zwolnić czas
+local function updateTutorial(jr, ph)
+	jr.timeScale = 1
+	if not jr.tut then return end
+	if jr.cut then
+		tutHide(jr)
+		return
+	end
+	local btn = touchOnly() and "przycisk SKOK" or "SPACJA"
+	local profile = jr.profile
+	if jr.tutorial then
+		if ph == "gate" then
+			if jr.sig and jr.sig.state == "green" then
+				tutShow(jr, "go", "🟢", "ZIELONE – RUSZAJ!", "Naciśnij " .. btn, Color3.fromRGB(90, 240, 120))
+			else
+				tutShow(jr, "wait", "🔴", "CZEKAJ NA ZIELONE", "Zaraz zapali się zielone światło")
+			end
+		elseif ph == "inrun" then
+			local tte = (profile.InrunLength - jr.s) / math.max(jr.v, 1)
+			-- dobre wybicie (jakość >= 0.6) mieści się w ostatnich goodT sekundach przed progiem
+			local goodT = P.IDEAL_PRESS + jr.stats.PressWindow * 0.4
+			if jr.pressTime then
+				tutShow(jr, "pressed", "👍", "SUPER!", "Teraz lecisz...", Color3.fromRGB(90, 240, 120))
+			elseif tte < goodT then
+				-- mocno zwolnione tempo w oknie dobrego wybicia
+				jr.timeScale = 0.2
+				tutShow(jr, "press", "👆", "NACIŚNIJ TERAZ!", btn .. " = wybicie z progu", Color3.fromRGB(255, 90, 70))
+			elseif tte < 0.9 then
+				jr.timeScale = 0.35
+				tutShow(jr, "hold", "✋", "JESZCZE NIE...", "Czekaj na napis TERAZ!")
+			elseif tte < 2.5 then
+				tutShow(jr, "ready", "⛷", "PRZYGOTUJ SIĘ", "Na progu naciśniesz " .. btn)
+			else
+				tutShow(jr, "speed", "💨", "NABIERASZ PRĘDKOŚCI", "Za chwilę próg!")
+			end
+		elseif ph == "flight" then
+			if jr.crashed then
+				tutHide(jr)
+			elseif not jr.prepT and (jr.tti or 99) < 0.8 and jr.t > 0.4 then
+				jr.timeScale = 0.35
+				tutShow(jr, "tele", "🦵", "TELEMARK – NACIŚNIJ!", btn .. " tuż nad śniegiem = najlepsze noty", Color3.fromRGB(255, 90, 70))
+			elseif jr.prepT then
+				tutShow(jr, "teleok", "✨", "PIĘKNIE!", "Lądujesz telemarkiem", Color3.fromRGB(90, 240, 120))
+			elseif jr.t < 1.3 then
+				tutShow(jr, "lean", "⬆⬇", "POCHYLENIE",
+					touchOnly() and "Gałka w górę / w dół – trzymaj zielony pasek" or "W / S – trzymaj zielony pasek")
+			else
+				tutShow(jr, "bal", "⬅➡", "RÓWNOWAGA",
+					touchOnly() and "Gałka w bok – wskazówka na środek" or "A / D – wskazówka na środek")
+			end
+		else
+			tutHide(jr)
+		end
+	elseif jr.easy then
+		-- tryb Łatwy: tylko wyraźne podpowiedzi wybicia i telemarku (bez zwalniania czasu)
+		if ph == "inrun" and not jr.pressTime then
+			local tte = (profile.InrunLength - jr.s) / math.max(jr.v, 1)
+			if tte < P.IDEAL_PRESS + jr.stats.PressWindow * 0.55 then
+				tutShow(jr, "press", "👆", "TERAZ!", btn .. " = wybicie", Color3.fromRGB(255, 90, 70))
+			else
+				tutHide(jr)
+			end
+		elseif ph == "flight" and not jr.prepT and not jr.crashed and jr.t > 0.4 and (jr.tti or 99) < 0.8 then
+			tutShow(jr, "tele", "🦵", "TELEMARK!", btn .. " tuż nad śniegiem", Color3.fromRGB(255, 90, 70))
+		else
+			tutHide(jr)
+		end
+	end
+end
+
 ---------------------------------------------------------------------
 -- ZAKOŃCZENIE / PRZERWANIE
 ---------------------------------------------------------------------
@@ -5350,6 +5564,11 @@ local function restoreCharacter(jr, teleport)
 	cleanupCutscene(jr)
 	setSignal(jr, "off")
 	if jr.signalGui then jr.signalGui.gui:Destroy() end
+	if jr.tut then
+		jr.tut.gui:Destroy()
+		jr.tut = nil
+		UI.JumpHud.MuteMessages(false)
+	end
 	task.spawn(function()
 		pcall(function()
 			remotes.JumpEnded:FireServer()
@@ -5667,7 +5886,12 @@ local function step(jr, dt)
 			local t = jr.t
 			local gust = math.sin(t * 1.7 + jr.g1) * 0.6 + math.sin(t * 2.9 + jr.g2) * 0.4 + math.sin(t * 5.3 + jr.g3) * 0.25
 			local side = SkiState:GetAttribute("Side_" .. jr.hillId) or jr.side or 0
-			jr.bal += (gust * amp * P.BAL_GUST - P.BAL_RESTORE * jr.bal + mv.X * P.BAL_CONTROL + side * P.CROSSWIND_PUSH) * dt
+			-- tryb Łatwy / samouczek: automatyczna korekta równowagi (gracz może dalej sterować)
+			local ctrl = mv.X
+			if jr.easy or jr.tutorial then
+				ctrl = math.clamp(ctrl - jr.bal * Config.Easy.AutoBalance, -1, 1)
+			end
+			jr.bal += (gust * amp * P.BAL_GUST - P.BAL_RESTORE * jr.bal + ctrl * P.BAL_CONTROL + side * P.CROSSWIND_PUSH) * dt
 			jr.balSum += math.abs(jr.bal) * dt
 			jr.balTime += dt
 			jr.balMax = math.max(jr.balMax, math.abs(jr.bal))
@@ -5691,6 +5915,9 @@ local function step(jr, dt)
 		Physics.FlightStep(jr, dt, jr.crashed and 0.1 or jr.lean, jr.bal, prep, windNow, stats, jr.rho)
 		local hy, th = profile:LandingAt(jr.x)
 		jr.heightAbove = jr.y - hy
+		-- czas do zetknięcia ze zeskokiem (podpowiedź telemarku w samouczku i trybie Łatwym)
+		local approach = -(jr.vy + math.tan(th) * jr.vx)
+		jr.tti = jr.heightAbove / math.max(approach, 0.1)
 		if jr.y <= hy then
 			land(jr, hy, th)
 		end
@@ -6085,6 +6312,7 @@ local function render(jr, dt)
 		jr.sndWind.PlaybackSpeed = 0.75 + math.clamp(spd / 60, 0, 0.6)
 	end
 
+	updateTutorial(jr, ph)
 	-- komunikaty z kroku symulacji
 	if jr.pendingMsg then
 		local m = jr.pendingMsg
@@ -6295,6 +6523,15 @@ function JC.Start(hillId, mode)
 	jr.stats.PressWindow = jr.stats.PressWindow or P.PRESS_WINDOW
 	jr.stats.PushMul = jr.stats.PushMul or 1
 	jr.stats.LandBonus = jr.stats.LandBonus or 0
+	-- tryb Łatwy i samouczek: szersze okno wybicia (decyduje serwer, który tryb obowiązuje)
+	jr.easy = res.easy == true
+	jr.tutorial = res.tutorial == true
+	if jr.easy or jr.tutorial then
+		jr.stats.PressWindow *= Config.Easy.PressWindowMul
+	end
+	if jr.easy or jr.tutorial then
+		jr.tut = makeTutorialGui()
+	end
 	for _, d in ipairs(gear:GetDescendants()) do
 		if d:IsA("Weld") then
 			jr.weldC0[d] = d.C0
@@ -6314,7 +6551,7 @@ function JC.Start(hillId, mode)
 	hum.AutoRotate = false
 	workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
 	UI.SetMenusVisible(false)
-	UI.JumpHud.Show(true, { hill = profile.Hill, wind = res.wind, gate = jr.gate, temp = jr.temp })
+	UI.JumpHud.Show(true, { hill = profile.Hill, wind = res.wind, gate = jr.gate, temp = jr.temp, easy = jr.easy or jr.tutorial })
 	jr.tour = res.tour
 	-- sygnalizator: najpierw czerwone, czasem żółte (zły wiatr), potem 10 s zielonego
 	local windy = math.abs(res.wind or 0) > 1.6 or math.abs(jr.side or 0) > 1.2
@@ -6323,6 +6560,11 @@ function JC.Start(hillId, mode)
 		redT = 1.2 + math.random() * 1.6,
 		windWait = windy and (2 + math.random() * 1.5) or (math.random() < 0.2 and 1.5 + math.random() or 0),
 	}
+	if jr.tutorial then
+		-- w samouczku krótko na czerwonym i bez czekania na wiatr
+		jr.sig.redT = 1.5
+		jr.sig.windWait = 0
+	end
 	local hf = findHillFolder(hillId)
 	jr.signal3D = hf and hf:FindFirstChild("Sygnalizator_" .. hillId)
 	jr.signalGui = makeSignalGui()
@@ -6360,7 +6602,7 @@ function JC.Start(hillId, mode)
 			return
 		end
 		dt = math.min(dt, 0.1)
-		acc += dt
+		acc += dt * (jr.timeScale or 1)
 		while acc >= STEP do
 			step(jr, STEP)
 			acc -= STEP
@@ -7350,11 +7592,29 @@ end
 ---------------------------------------------------------------------
 -- STAN
 ---------------------------------------------------------------------
+local function refreshDifficulty()
+	local b = refs.diffBtn
+	if not b or not state then return end
+	if state.EasyActive then
+		b.Text = state.Difficulty == "easy" and "🟢 TRYB: ŁATWY" or "🟢 TRYB: ŁATWY (start)"
+		b.BackgroundColor3 = Color3.fromRGB(40, 150, 80)
+	else
+		b.Text = "🔵 TRYB: NORMALNY"
+		b.BackgroundColor3 = C.panel2
+	end
+end
+
 function UI.SetState(newState)
 	if not newState then return end
 	state = newState
 	stateTime = os.clock()
 	refs.coins.Text = "💰 " .. fmt(state.Coins)
+	refreshDifficulty()
+	-- pierwsze wejście: zaproszenie do samouczka
+	if not refs.welcomeShown and (state.TotalJumps or 0) == 0 and not state.TutorialDone and modals.Welcome then
+		refs.welcomeShown = true
+		UI.ShowModal("Welcome")
+	end
 	refreshHills()
 	refreshShop()
 	refreshRobux()
@@ -7406,6 +7666,9 @@ function UI.JumpHud.Show(visible, info)
 		local hill = info.hill
 		hud.title.Text = string.format("%s  K-%d / HS-%d   •   belka %d   •   %d°C", hill.Name, hill.K, hill.HS,
 			info.gate or Config.Gates.Base, info.temp or -5)
+		if info.easy then
+			hud.title.Text ..= "   •   🟢 ŁATWY"
+		end
 		local w = info.wind
 		if math.abs(w) < 0.05 then
 			hud.wind.Text = "Wiatr: 0.0 m/s"
@@ -7421,6 +7684,13 @@ function UI.JumpHud.Show(visible, info)
 			and "Przycisk SKOK: start / wybicie / telemark  •  Gałka: pochylenie i równowaga"
 			or "SPACJA: start / wybicie / telemark  •  W/S: pochylenie  •  A/D: równowaga"
 		hud.message.Text = ""
+	end
+end
+
+-- samouczek zasłania środek ekranu, więc na ten czas chowa zwykłe komunikaty
+function UI.JumpHud.MuteMessages(on)
+	if hud and hud.message then
+		hud.message.Visible = not on
 	end
 end
 
@@ -7522,6 +7792,12 @@ function UI.ShowResult(res, extra, onAgain)
 			coinText ..= string.format("  (x%.2g)", res.Multiplier)
 		end
 		line(coinText, 24, Color3.fromRGB(255, 220, 90))
+		if res.TutorialReward and res.TutorialReward > 0 then
+			line("🎁 Samouczek ukończony!  +" .. fmt(res.TutorialReward) .. " 💰", 24, Color3.fromRGB(90, 230, 120), Enum.Font.GothamBlack)
+		end
+		if res.Easy then
+			line("🟢 Tryb Łatwy – ten skok nie liczy się do rankingu", 18, C.sub)
+		end
 		if res.NewRecord then
 			local t = "🏆 NOWY REKORD ŻYCIOWY!"
 			if res.RecordBonus and res.RecordBonus > 0 then
@@ -7926,7 +8202,7 @@ local function buildMenus()
 
 	-- przyciski główne
 	local col = new("Frame", {
-		Parent = menus, Size = UDim2.fromOffset(210, 446), Position = UDim2.new(1, -226, 0.5, -223), BackgroundTransparency = 1,
+		Parent = menus, Size = UDim2.fromOffset(210, 502), Position = UDim2.new(1, -226, 0.5, -251), BackgroundTransparency = 1,
 	}, { new("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }) })
 	button("⛷ SKACZ", C.accent, { Parent = col, Size = UDim2.new(1, 0, 0, 70), TextSize = 30, LayoutOrder = 0 }, function()
 		openModal("Hills")
@@ -7948,6 +8224,22 @@ local function buildMenus()
 	end)
 	button("❓ JAK GRAĆ", C.panel2, { Parent = col, Size = UDim2.new(1, 0, 0, 44), TextSize = 18, LayoutOrder = 6 }, function()
 		openModal("Help")
+	end)
+	-- tryb Łatwy / Normalny (zapisywany na serwerze w Settings)
+	refs.diffBtn = button("🟢 TRYB: ŁATWY", Color3.fromRGB(40, 150, 80), {
+		Parent = col, Size = UDim2.new(1, 0, 0, 44), TextSize = 16, LayoutOrder = 7,
+	}, function()
+		local newVal = (state and state.EasyActive) and "normal" or "easy"
+		task.spawn(function()
+			local ok = pcall(function()
+				return remotes.SetSetting:InvokeServer("Difficulty", newVal)
+			end)
+			if ok then
+				UI.Notify(newVal == "easy"
+					and "🟢 Tryb Łatwy: pomoc w równowadze i wybiciu (skoki nie liczą się do rankingu)"
+					or "🔵 Tryb Normalny: pełne sterowanie, skoki liczą się do rankingu", "info")
+			end
+		end)
 	end)
 
 	-- okno skoczni
@@ -7994,21 +8286,80 @@ local function buildMenus()
 		AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 5, BorderSizePixel = 0,
 	}, { new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) })
 
-	-- pomoc
-	local _, help = makeModal("Help", 700, 480, "Jak skakać?")
-	label({
-		Parent = help, Size = UDim2.fromScale(1, 1), TextWrapped = true, RichText = true, ZIndex = 5,
-		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextSize = 18, Font = Enum.Font.Gotham,
-		Text = table.concat({
-			"<b>1. Start</b> – usiądź na belce i naciśnij <b>SPACJĘ</b> (na telefonie: przycisk SKOK).",
-			"<b>2. Wybicie</b> – gdy pasek WYBICIE dojdzie do zielonej strefy, naciśnij SPACJĘ tuż przed progiem. Za wcześnie lub za późno = krótszy skok.",
-			"<b>3. Lot</b> – <b>W/S</b> zmienia kąt natarcia nart. Zielona strefa (ok. 40°) daje najdłuższy lot. Za mocno do tyłu = narty przeciągają i spadasz, za mocno do przodu = mało nośności. <b>A/D</b> trzyma równowagę – uważaj na boczny wiatr!",
-			"<b>4. Lądowanie</b> – naciśnij SPACJĘ ok. pół sekundy przed dotknięciem zeskoku, aby wylądować telemarkiem (najwyższe noty).",
-			"<b>Wiatr</b> pod narty wydłuża skok, w plecy skraca – obserwuj flagi. <b>Jury</b> przesuwa belkę startową zależnie od wiatru; za niższą belkę dostajesz punkty, za wyższą tracisz – jak w Pucharze Świata. Zimny śnieg i gęste powietrze też zmieniają skok.",
-			"<b>C</b> zmienia kamerę (zza pleców / pierwsza osoba / TV). U <b>Trenera</b> ulepszysz wybicie, równowagę, lot i lądowanie.",
-			"Za skoki dostajesz <b>monety</b> – kupuj lepszy sprzęt i odblokowuj większe skocznie aż do skoczni mamuciej!",
-		}, "\n\n"),
+	-- pomoc: 4 krótkie karty z dużymi ikonami
+	local _, help = makeModal("Help", 640, 460, "Jak grać?")
+	local btnName = isMobile() and "przycisk SKOK" or "SPACJA"
+	local cards = {
+		{ "🚦", "START", "Poczekaj na ZIELONE światło.\nPotem " .. btnName .. " – ruszasz z belki." },
+		{ "👆", "WYBICIE", "Na samym progu naciśnij " .. btnName .. ".\nW samą porę = daleki skok!" },
+		{ "🪂", "LOT", isMobile() and "Gałka góra/dół: pochylenie (zielony pasek).\nGałka w bok: równowaga."
+			or "W / S: pochylenie (zielony pasek).\nA / D: równowaga." },
+		{ "🦵", "LĄDOWANIE", "Tuż nad śniegiem naciśnij " .. btnName .. "\n= TELEMARK i najlepsze noty!" },
+	}
+	local cardIcon = label({ Parent = help, Size = UDim2.new(1, 0, 0, 100), Text = "", TextSize = 80, ZIndex = 5 })
+	local cardTitle = label({
+		Parent = help, Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 100),
+		Text = "", TextSize = 34, Font = Enum.Font.GothamBlack, TextColor3 = C.gold, ZIndex = 5,
 	})
+	local cardText = label({
+		Parent = help, Size = UDim2.new(1, -20, 0, 100), Position = UDim2.fromOffset(10, 148),
+		Text = "", TextSize = 22, Font = Enum.Font.GothamBold, TextWrapped = true, ZIndex = 5,
+	})
+	local dots = label({
+		Parent = help, Size = UDim2.new(1, -240, 0, 56), Position = UDim2.new(0, 120, 1, -60),
+		Text = "", TextSize = 26, ZIndex = 5,
+	})
+	local cardIdx = 1
+	local nextBtn
+	local function showCard(i)
+		cardIdx = math.clamp(i, 1, #cards)
+		local c = cards[cardIdx]
+		cardIcon.Text, cardTitle.Text, cardText.Text = c[1], c[2], c[3]
+		local d = {}
+		for k = 1, #cards do
+			d[k] = k == cardIdx and "●" or "○"
+		end
+		dots.Text = table.concat(d, "  ")
+		nextBtn.Text = cardIdx == #cards and "GRAMY!" or "DALEJ"
+	end
+	button("WSTECZ", C.panel2, {
+		Parent = help, Size = UDim2.fromOffset(110, 56), Position = UDim2.new(0, 0, 1, -60), TextSize = 20, ZIndex = 6,
+	}, function()
+		showCard(cardIdx - 1)
+	end)
+	nextBtn = button("DALEJ", C.green, {
+		Parent = help, Size = UDim2.fromOffset(110, 56), Position = UDim2.new(1, -110, 1, -60), TextSize = 20, ZIndex = 6,
+	}, function()
+		if cardIdx == #cards then
+			closeAll()
+			showCard(1)
+		else
+			showCard(cardIdx + 1)
+		end
+	end)
+	showCard(1)
+
+	-- powitanie nowego gracza: zaproszenie do samouczka
+	local _, wc = makeModal("Welcome", 600, 400, "Witaj na skoczni!")
+	label({ Parent = wc, Size = UDim2.new(1, 0, 0, 96), Text = "⛷", TextSize = 80, ZIndex = 5 })
+	label({
+		Parent = wc, Size = UDim2.new(1, -20, 0, 110), Position = UDim2.fromOffset(10, 96),
+		Text = "Zrób pierwszy skok z samouczkiem –\npokażemy ci wszystko krok po kroku.\nNagroda: 500 💰",
+		TextSize = 22, TextWrapped = true, ZIndex = 5,
+	})
+	button("▶ ZACZNIJ SAMOUCZEK", C.green, {
+		Parent = wc, Size = UDim2.new(1, -140, 0, 64), Position = UDim2.new(0, 0, 1, -70), TextSize = 24, ZIndex = 6,
+	}, function()
+		closeAll()
+		if callbacks and callbacks.onJump then
+			callbacks.onJump(Config.Tutorial.HillId)
+		end
+	end)
+	button("Później", C.panel2, {
+		Parent = wc, Size = UDim2.fromOffset(124, 64), Position = UDim2.new(1, -124, 1, -70), TextSize = 20, ZIndex = 6,
+	}, function()
+		closeAll()
+	end)
 
 	-- wyniki
 	local _, resC = makeModal("Result", 640, 500, "Wynik skoku")
